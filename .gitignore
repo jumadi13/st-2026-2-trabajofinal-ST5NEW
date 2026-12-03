@@ -1,0 +1,15 @@
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+
+# Quarto temporal
+.quarto/
+*_cache/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+/.quarto/
