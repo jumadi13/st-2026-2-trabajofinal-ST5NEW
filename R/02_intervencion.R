@@ -1,43 +1,85 @@
 # -----------------------------------------------------------------------------
 # 02_intervencion.R
-# Comparacion de intervencion nula, escalon y pulso con decaimiento.
+# Modelos de intervencion: respuestas abruptas y graduales.
 # -----------------------------------------------------------------------------
 
-#' Construir regresores de intervencion
+#' Construir las cuatro formas de respuesta de una intervencion conocida
+#'
 #' @param fechas Fechas de la serie.
-#' @param fecha_intervencion Fecha de inicio del evento.
-#' @param delta Parametro de decaimiento, entre 0 y 1.
-#' @return Matriz con escalon y pulso exponencial.
-crear_xreg_intervencion <- function(fechas, fecha_intervencion, delta = 0.99) {
+#' @param fecha_intervencion Fecha en que ocurre el evento.
+#' @param delta Parametro de propagacion, estrictamente entre 0 y 1.
+#' @param retardo Numero de periodos entre el evento y el inicio de la respuesta.
+#' @return Matriz con escalon, pulso, respuesta gradual permanente y temporal.
+crear_xreg_intervencion <- function(fechas, fecha_intervencion,
+                                    delta = 0.7, retardo = 0L) {
   fechas <- as.Date(fechas)
   fecha_intervencion <- as.Date(fecha_intervencion)
-  if (!is.finite(delta) || delta <= 0 || delta >= 1) {
+  if (length(delta) != 1L || !is.finite(delta) || delta <= 0 || delta >= 1) {
     stop("'delta' debe estar estrictamente entre 0 y 1.", call. = FALSE)
   }
-  tiempo_relativo <- as.integer(fechas - fecha_intervencion)
-  escalon <- as.numeric(tiempo_relativo >= 0)
-  decaimiento <- ifelse(tiempo_relativo >= 0, delta^pmax(tiempo_relativo, 0), 0)
-  cbind(escalon = escalon, decaimiento = decaimiento)
+  if (length(retardo) != 1L || is.na(retardo) || retardo < 0 ||
+      retardo != as.integer(retardo)) {
+    stop("'retardo' debe ser un entero no negativo.", call. = FALSE)
+  }
+
+  k <- as.integer(fechas - fecha_intervencion) - as.integer(retardo)
+  escalon <- as.numeric(k >= 0)
+  pulso <- as.numeric(k == 0)
+  gradual_permanente <- numeric(length(k))
+  gradual_temporal <- numeric(length(k))
+  activos <- which(k >= 0)
+  if (length(activos)) {
+    gradual_permanente[activos] <-
+      (1 - delta^(k[activos] + 1)) / (1 - delta)
+    gradual_temporal[activos] <- delta^k[activos]
+  }
+
+  cbind(
+    abrupta_permanente = escalon,
+    abrupta_temporal = pulso,
+    gradual_permanente = gradual_permanente,
+    gradual_temporal = gradual_temporal
+  )
 }
 
-#' Comparar especificaciones de intervencion manteniendo fija la dinamica ARIMA
+#' Calcular AICc incorporando parametros no incluidos en el ajuste ARIMA
 #'
-#' El orden ARIMA se identifica inicialmente con la muestra anterior al evento.
-#' Luego se mantiene fijo para comparar, sobre la misma serie completa, ausencia
-#' de intervencion, escalon y decaimiento exponencial.
+#' El parametro delta se estima por perfil y debe contarse como un parametro
+#' adicional al comparar las respuestas graduales.
 #'
-#' @param serie Serie ya transformada.
+#' @param modelo Modelo ARIMA estimado por maxima verosimilitud.
+#' @param parametros_adicionales Numero de parametros estimados fuera del ARIMA.
+#' @return Valor AICc corregido.
+aicc_intervencion <- function(modelo, parametros_adicionales = 0L) {
+  ll <- stats::logLik(modelo)
+  n <- attr(ll, "nobs")
+  if (is.null(n)) n <- sum(is.finite(stats::residuals(modelo)))
+  k <- attr(ll, "df") + parametros_adicionales
+  if (!is.finite(n) || !is.finite(k) || n <= k + 1) return(Inf)
+  -2 * as.numeric(ll) + 2 * k + 2 * k * (k + 1) / (n - k - 1)
+}
+
+#' Comparar respuestas de intervencion con ruido SARIMA comun
+#'
+#' El orden del ruido se identifica con la muestra previa al evento, despues
+#' de aplicar los ordenes d y D determinados en la etapa de integracion. Luego
+#' las cinco especificaciones se estiman por ML sobre la muestra completa.
+#'
+#' @param serie Serie transformada en niveles.
 #' @param fechas Fechas alineadas con la serie.
-#' @param fecha_intervencion Fecha inicial del evento.
-#' @param orden_base Orden c(p,d,q,P,D,Q,m). Si es NULL se obtiene con auto.arima.
-#' @param intervalo_delta Intervalo donde se optimiza delta.
-#' @return Lista con ajuste previo, tabla comparativa, modelo elegido, regresor,
-#'   efecto estimado y serie ajustada.
-ajustar_intervencion <- function(serie,
-                                 fechas,
-                                 fecha_intervencion,
+#' @param fecha_intervencion Fecha de inicio del evento.
+#' @param orden_base Orden provisional c(p,d,q,P,D,Q), identificado con EACF.
+#' @param orden_diferencias Argumento heredado; el orden completo debe venir en orden_base.
+#' @param intervalo_delta Rango para perfilar delta en las respuestas graduales.
+#' @param retardo Retardo postulado entre evento y respuesta.
+#' @param seleccion_manual Nombre de una alternativa de la tabla; NULL usa AICc.
+#' @param xreg_base Regresores deterministas que permanecen en todas las alternativas.
+#' @return Lista con modelos comparados, respuesta seleccionada y efecto estimado.
+ajustar_intervencion <- function(serie, fechas, fecha_intervencion,
                                  orden_base = NULL,
-                                 intervalo_delta = c(0.95, 0.999)) {
+                                 orden_diferencias = c(0L, 0L),
+                                 intervalo_delta = c(0.01, 0.99),
+                                 retardo = 0L, seleccion_manual = NULL, xreg_base = NULL) {
   if (!requireNamespace("forecast", quietly = TRUE)) {
     stop("Instale el paquete 'forecast'.", call. = FALSE)
   }
@@ -48,99 +90,171 @@ ajustar_intervencion <- function(serie,
     stop("La fecha de intervencion debe estar en el calendario de la serie.",
          call. = FALSE)
   }
+  if (length(intervalo_delta) != 2L || intervalo_delta[1] <= 0 ||
+      intervalo_delta[2] >= 1 || intervalo_delta[1] >= intervalo_delta[2]) {
+    stop("'intervalo_delta' debe estar contenido en (0, 1).", call. = FALSE)
+  }
 
-  modelo_pre <- NULL
   if (is.null(orden_base)) {
-    idx_pre <- which(fechas < fecha_intervencion)
-    if (length(idx_pre) < 30L) {
-      stop("Muestra previa demasiado corta para identificar el modelo base.",
-           call. = FALSE)
-    }
-    y_pre <- stats::ts(as.numeric(y)[idx_pre], frequency = stats::frequency(y))
-    modelo_pre <- forecast::auto.arima(
-      y_pre, seasonal = TRUE, stepwise = FALSE, approximation = FALSE,
-      allowdrift = FALSE, allowmean = FALSE
-    )
-    orden_base <- as.integer(forecast::arimaorder(modelo_pre))
-  } else {
-    orden_base <- as.integer(orden_base)
+    stop(paste0(
+      "'orden_base' es obligatorio. Primero identifique el ruido con ACF/PACF/EACF; ",
+      "esta funcion no debe volver a seleccionar modelos por su cuenta."
+    ), call. = FALSE)
   }
-  if (length(orden_base) < 6L) {
-    stop("'orden_base' debe contener p,d,q,P,D,Q.", call. = FALSE)
+  orden_base_num <- suppressWarnings(as.numeric(orden_base))
+  if (length(orden_base_num) != 6L || any(!is.finite(orden_base_num)) ||
+      any(orden_base_num < 0) || any(orden_base_num != round(orden_base_num))) {
+    stop("'orden_base' debe contener seis enteros no negativos: p,d,q,P,D,Q.",
+         call. = FALSE)
   }
-
-  orden <- orden_base[1:3]
-  orden_estacional <- orden_base[4:6]
+  orden_base <- as.integer(orden_base_num)
+  orden <- orden_base[c(1, 2, 3)]
+  orden_estacional <- orden_base[c(4, 5, 6)]
   s <- stats::frequency(y)
-
-  ajustar <- function(xreg = NULL) {
+  if (!is.null(xreg_base)) {
+    xreg_base <- as.matrix(xreg_base)
+    storage.mode(xreg_base) <- "double"
+    if (nrow(xreg_base) != length(y) || any(!is.finite(xreg_base))) {
+      stop("'xreg_base' debe tener una fila finita por observacion.", call. = FALSE)
+    }
+    if (is.null(colnames(xreg_base))) {
+      colnames(xreg_base) <- paste0("xreg_base_", seq_len(ncol(xreg_base)))
+    }
+  }
+  ajustar <- function(xreg_evento = NULL) {
+    xreg_total <- combinar_xreg(xreg_base, xreg_evento)
     forecast::Arima(
       y, order = orden,
       seasonal = list(order = orden_estacional, period = s),
-      xreg = xreg, method = "ML", include.constant = FALSE
+      xreg = xreg_total, method = "ML", include.constant = FALSE
     )
   }
 
   modelo_nulo <- ajustar(NULL)
-  x_escalon <- crear_xreg_intervencion(fechas, fecha_intervencion)[, "escalon", drop = FALSE]
-  modelo_escalon <- ajustar(x_escalon)
+  aicc_nulo <- aicc_intervencion(modelo_nulo)
+  formas <- c("Abrupta permanente", "Abrupta temporal",
+              "Gradual permanente", "Gradual temporal")
+  columnas <- c("abrupta_permanente", "abrupta_temporal",
+                "gradual_permanente", "gradual_temporal")
+  delta_optimo <- setNames(rep(NA_real_, length(formas)), formas)
+  modelos <- list(Ninguna = modelo_nulo)
+  regresores <- list(Ninguna = xreg_base)
+  regresores_evento <- list(Ninguna = NULL)
+  aicc <- c(Ninguna = aicc_nulo)
 
-  objetivo_delta <- function(delta) {
-    xr <- crear_xreg_intervencion(fechas, fecha_intervencion, delta)[,
-                                  "decaimiento", drop = FALSE]
-    tryCatch(ajustar(xr)$aicc, error = function(e) Inf)
+  for (i in seq_along(formas)) {
+    nombre <- formas[i]
+    columna <- columnas[i]
+    gradual <- grepl("Gradual", nombre)
+
+    if (gradual) {
+      objetivo <- function(delta) {
+        xr <- crear_xreg_intervencion(fechas, fecha_intervencion,
+                                       delta = delta, retardo = retardo)[,
+          columna, drop = FALSE]
+        ajuste <- tryCatch(ajustar(xr), error = function(e) NULL)
+        if (is.null(ajuste)) return(Inf)
+        aicc_intervencion(ajuste, parametros_adicionales = 1L)
+      }
+      optimo <- stats::optimize(objetivo, interval = intervalo_delta)
+      if (!is.finite(optimo$objective)) {
+        stop("No fue posible estimar la respuesta gradual: revise el orden del ruido y el intervalo de delta.",
+             call. = FALSE)
+      }
+      delta_i <- optimo$minimum
+      delta_optimo[nombre] <- delta_i
+    } else {
+      delta_i <- 0.7
+    }
+
+    xr <- crear_xreg_intervencion(fechas, fecha_intervencion,
+                                   delta = delta_i, retardo = retardo)[,
+      columna, drop = FALSE]
+    colnames(xr) <- "intervencion"
+    ajuste <- ajustar(xr)
+    modelos[[nombre]] <- ajuste
+    regresores[[nombre]] <- combinar_xreg(xreg_base, xr)
+    regresores_evento[[nombre]] <- xr
+    aicc[nombre] <- aicc_intervencion(
+      ajuste, parametros_adicionales = if (gradual) 1L else 0L
+    )
   }
-  optimo <- stats::optimize(objetivo_delta, interval = intervalo_delta)
-  delta_optimo <- optimo$minimum
-  x_decaimiento <- crear_xreg_intervencion(
-    fechas, fecha_intervencion, delta_optimo
-  )[, "decaimiento", drop = FALSE]
-  modelo_decaimiento <- ajustar(x_decaimiento)
 
   tabla <- data.frame(
-    intervencion = c("Ninguna", "Escalon", "Pulso con decaimiento"),
-    delta = c(NA_real_, NA_real_, delta_optimo),
-    AICc = c(modelo_nulo$aicc, modelo_escalon$aicc, modelo_decaimiento$aicc)
+    intervencion = names(aicc),
+    forma = c("Sin regresor", "Escalon", "Pulso", "Escalon filtrado", "Pulso filtrado"),
+    delta = c(NA_real_, unname(delta_optimo[c("Abrupta permanente", "Abrupta temporal",
+                                              "Gradual permanente", "Gradual temporal")])),
+    parametros_adicionales = c(0L, 0L, 0L, 1L, 1L),
+    AICc = as.numeric(aicc),
+    stringsAsFactors = FALSE
   )
   tabla <- tabla[order(tabla$AICc), , drop = FALSE]
-  mejor_nombre <- tabla$intervencion[1]
+  rownames(tabla) <- NULL
+  if (is.null(seleccion_manual)) {
+    mejor_nombre <- tabla$intervencion[1]
+    origen_seleccion <- "AICc minimo entre las cinco respuestas"
+  } else {
+    seleccion_manual <- as.character(seleccion_manual)[1]
+    if (!seleccion_manual %in% names(modelos)) {
+      stop("La intervencion manual debe ser una de: ",
+           paste(names(modelos), collapse = ", "), call. = FALSE)
+    }
+    mejor_nombre <- seleccion_manual
+    origen_seleccion <- "Seleccion manual despues de revisar la tabla AICc"
+  }
+  modelo_elegido <- modelos[[mejor_nombre]]
+  xreg_elegido <- regresores[[mejor_nombre]]
+  xreg_evento_elegido <- regresores_evento[[mejor_nombre]]
 
-  if (mejor_nombre == "Ninguna") {
-    modelo_elegido <- modelo_nulo
-    xreg_elegido <- NULL
-    efecto <- rep(0, length(y))
+  if (is.null(xreg_evento_elegido)) {
     beta <- NA_real_
     error_estandar <- NA_real_
-  } else if (mejor_nombre == "Escalon") {
-    modelo_elegido <- modelo_escalon
-    xreg_elegido <- x_escalon
-    beta <- unname(stats::coef(modelo_elegido)["escalon"])
-    error_estandar <- sqrt(diag(stats::vcov(modelo_elegido)))["escalon"]
-    efecto <- as.numeric(xreg_elegido[, 1]) * beta
+    efecto <- rep(0, length(y))
   } else {
-    modelo_elegido <- modelo_decaimiento
-    xreg_elegido <- x_decaimiento
-    beta <- unname(stats::coef(modelo_elegido)["decaimiento"])
-    error_estandar <- sqrt(diag(stats::vcov(modelo_elegido)))["decaimiento"]
-    efecto <- as.numeric(xreg_elegido[, 1]) * beta
+    beta <- unname(stats::coef(modelo_elegido)["intervencion"])
+    matriz_vcov <- tryCatch(stats::vcov(modelo_elegido), error = function(e) NULL)
+    error_estandar <- if (!is.null(matriz_vcov) &&
+                           "intervencion" %in% rownames(matriz_vcov)) {
+      sqrt(matriz_vcov["intervencion", "intervencion"])
+    } else NA_real_
+    efecto <- as.numeric(xreg_evento_elegido[, 1]) * beta
   }
 
+  delta_elegido <- if (grepl("Gradual", mejor_nombre)) {
+    unname(delta_optimo[mejor_nombre])
+  } else NA_real_
   serie_ajustada <- stats::ts(as.numeric(y) - efecto, frequency = s)
+  orden_ruido <- orden_base[c(1, 3, 4, 6)]
+  nombre_orden_ruido <- sprintf(
+    "SARIMA(%d,%d,%d)(%d,%d,%d)[%d]",
+    orden_base[1], orden_base[2], orden_base[3],
+    orden_base[4], orden_base[5], orden_base[6], s
+  )
+
   list(
-    modelo_pre = modelo_pre,
+    modelo_pre = NULL,
     orden_base = orden_base,
+    orden_ruido = orden_ruido,
+    nombre_orden_ruido = nombre_orden_ruido,
     tabla = tabla,
-    modelos = list(nulo = modelo_nulo, escalon = modelo_escalon,
-                   decaimiento = modelo_decaimiento),
+    modelos = modelos,
+    regresores = regresores,
+    regresores_evento = regresores_evento,
+    xreg_base = xreg_base,
+    xreg_evento = xreg_evento_elegido,
     tipo_elegido = mejor_nombre,
+    origen_seleccion = origen_seleccion,
+    forma_elegida = tabla$forma[match(mejor_nombre, tabla$intervencion)],
     modelo = modelo_elegido,
     xreg = xreg_elegido,
-    delta = if (mejor_nombre == "Pulso con decaimiento") delta_optimo else NA_real_,
+    delta = delta_elegido,
     beta = as.numeric(beta),
     error_estandar = as.numeric(error_estandar),
     efecto = efecto,
     serie_ajustada = serie_ajustada,
     fechas = fechas,
-    fecha_intervencion = fecha_intervencion
+    fecha_intervencion = fecha_intervencion,
+    retardo = as.integer(retardo)
   )
 }

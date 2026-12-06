@@ -1,166 +1,132 @@
 # -----------------------------------------------------------------------------
 # 08_cache_resultados.R
-# Cache persistente para evitar repetir estimaciones si nada relevante cambia.
+# Cache por etapas: conserva el analisis intermedio mientras el usuario decide.
 # -----------------------------------------------------------------------------
 
-#' Ejecutar el analisis y reutilizar resultados cuando siguen vigentes
+#' Ejecutar o reanudar el flujo secuencial del analisis
 #'
-#' La primera ejecucion guarda el objeto completo en
-#' salidas/resultados_analisis.rds. Las siguientes comprueban los datos,
-#' el codigo R, los parametros y el entorno antes de reutilizarlo.
+#' La primera fase produce candidatos condicionados por EACF, estima los dos
+#' finalistas y entrega sus diagnosticos. Si modelo_final es NULL, el proceso
+#' queda en seleccion_pendiente. Al especificar el nombre exacto del finalista,
+#' se recupera la fase intermedia guardada y solo se ejecuta la deteccion final.
 #'
-#' Si existe un archivo de resultados de la estructura anterior, se migra una
-#' sola vez cuando coinciden los datos, las fechas, la frecuencia y el entorno.
-#' Esta migracion conserva el ajuste ya calculado y no vuelve a estimar modelos.
-#'
-#' @param archivo Ruta al archivo Excel original.
+#' @param archivo Ruta al archivo de datos.
 #' @param fecha_corte Fecha maxima incluida o NULL.
-#' @param fecha_intervencion Fecha candidata de intervencion.
-#' @param frecuencia Periodo estacional de la serie.
-#' @param archivo_cache Ruta opcional del archivo RDS de cache.
-#' @param forzar Si TRUE, ignora el cache y vuelve a estimar todo.
-#' @return Lista con los resultados del analisis y un atributo de estado del cache.
+#' @param fecha_intervencion Fecha de intervencion conocida.
+#' @param frecuencia Periodo estacional.
+#' @param decisiones Lista de decisiones manuales.
+#' @param carpeta_cache Carpeta para los archivos RDS.
+#' @param forzar Si TRUE, recalcula tambien la fase intermedia.
+#' @return Objeto pendiente o analisis finalizado.
 ejecutar_analisis <- function(archivo,
                               fecha_corte = NULL,
                               fecha_intervencion = as.Date("2020-03-21"),
                               frecuencia = 7,
-                              archivo_cache = NULL,
+                              decisiones = list(),
+                              carpeta_cache = NULL,
                               forzar = FALSE) {
   if (!file.exists(archivo)) {
     stop("No se encontro el archivo de datos: ", archivo, call. = FALSE)
   }
-
+  decisiones <- normalizar_decisiones(decisiones)
   archivo_abs <- normalizePath(archivo, winslash = "/", mustWork = TRUE)
   raiz_proyecto <- dirname(dirname(archivo_abs))
   carpeta_R <- file.path(raiz_proyecto, "R")
   archivos_R <- sort(list.files(carpeta_R, pattern = "\\.R$", full.names = TRUE))
   if (!length(archivos_R)) {
-    stop("No se encontraron funciones .R para construir la firma del cache.",
+    stop("No se encontraron funciones .R para construir la firma de cache.",
          call. = FALSE)
   }
-
-  if (is.null(archivo_cache) || !nzchar(archivo_cache)) {
-    archivo_cache <- file.path(raiz_proyecto, "salidas", "resultados_analisis.rds")
-  }
-  carpeta_cache <- dirname(archivo_cache)
+  if (is.null(carpeta_cache)) carpeta_cache <- file.path(raiz_proyecto, "salidas")
   if (!dir.exists(carpeta_cache)) {
     dir.create(carpeta_cache, recursive = TRUE, showWarnings = FALSE)
   }
 
-  normalizar_fecha <- function(x) {
-    if (is.null(x) || length(x) == 0L || is.na(x[1])) return(NA_character_)
-    as.character(as.Date(x[1]))
-  }
-
   hashes <- unname(tools::md5sum(c(archivo_abs, archivos_R)))
-  if (anyNA(hashes)) {
-    stop("No fue posible calcular la firma MD5 de los datos o de las funciones R.",
-         call. = FALSE)
-  }
-  hashes_scripts <- stats::setNames(hashes[-1L], basename(archivos_R))
-
-  paquetes_firma <- c("forecast", "readxl", "urca", "tseries", "TSA")
+  if (anyNA(hashes)) stop("No fue posible calcular la firma MD5.", call. = FALSE)
+  paquetes_firma <- c("forecast", "readxl", "urca", "TSA", "uroot", "tsoutliers")
   versiones_paquetes <- vapply(paquetes_firma, function(pkg) {
-    if (requireNamespace(pkg, quietly = TRUE)) {
-      as.character(utils::packageVersion(pkg))
-    } else {
+    if (requireNamespace(pkg, quietly = TRUE)) as.character(utils::packageVersion(pkg)) else
       "no instalado"
-    }
   }, character(1))
 
-  firma <- list(
-    version_cache = 2L,
+  decisiones_fase <- decisiones
+  decisiones_fase$modelo_final <- NULL
+  firma_fase <- list(
+    version_cache = 7L,
     md5_datos = hashes[1L],
-    md5_scripts = hashes_scripts,
-    fecha_corte = normalizar_fecha(fecha_corte),
-    fecha_intervencion = normalizar_fecha(fecha_intervencion),
+    md5_scripts = stats::setNames(hashes[-1L], basename(archivos_R)),
+    fecha_corte = if (is.null(fecha_corte)) NA_character_ else as.character(as.Date(fecha_corte)),
+    fecha_intervencion = as.character(as.Date(fecha_intervencion)),
     frecuencia = as.integer(frecuencia),
+    decisiones = decisiones_fase,
     version_R = as.character(getRversion()),
     paquetes = versiones_paquetes
   )
 
-  guardar_objeto_cache <- function(resultado) {
-    objeto <- list(
-      tipo = "ST5NEW_CACHE_ANALISIS",
-      firma = firma,
-      fecha_generacion = Sys.time(),
-      resultado = resultado
+  archivo_fase <- file.path(carpeta_cache, "etapa_seleccion_modelo.rds")
+  archivo_final <- file.path(carpeta_cache, "resultados_analisis.rds")
+  firma_final <- list(fase = firma_fase, modelo_final = decisiones$modelo_final)
+
+  guardar_seguro <- function(objeto, destino) {
+    temporal <- tempfile(pattern = ".cache_analisis_", tmpdir = carpeta_cache,
+                         fileext = ".rds")
+    on.exit(if (file.exists(temporal)) unlink(temporal), add = TRUE)
+    saveRDS(objeto, temporal, version = 3)
+    if (file.exists(destino)) unlink(destino)
+    if (!file.rename(temporal, destino)) {
+      if (!file.copy(temporal, destino, overwrite = TRUE)) {
+        stop("No se pudo guardar la cache en: ", destino, call. = FALSE)
+      }
+    }
+    invisible(TRUE)
+  }
+
+  fase <- NULL
+  estado_cache_fase <- "calculada"
+  if (!isTRUE(forzar) && file.exists(archivo_fase)) {
+    cache_fase <- tryCatch(readRDS(archivo_fase), error = function(e) NULL)
+    if (is.list(cache_fase) && identical(cache_fase$tipo, "ST5NEW_FASE_SELECCION") &&
+        identical(cache_fase$firma, firma_fase) && is.list(cache_fase$resultado)) {
+      fase <- cache_fase$resultado
+      estado_cache_fase <- "recuperada"
+      message("Cache: se recupera la fase intermedia; no se repiten EACF ni estimaciones CSS/ML.")
+    }
+  }
+  if (is.null(fase)) {
+    if (isTRUE(forzar)) message("Cache: recalculo solicitado; se reconstruye la fase intermedia.")
+    fase <- calcular_analisis(
+      archivo = archivo_abs,
+      fecha_corte = fecha_corte,
+      fecha_intervencion = fecha_intervencion,
+      frecuencia = frecuencia,
+      decisiones = decisiones_fase
     )
-    temporal <- tempfile(pattern = ".resultados_analisis_",
-                         tmpdir = carpeta_cache, fileext = ".rds")
-    ok <- tryCatch({
-      saveRDS(objeto, temporal, version = 3)
-      TRUE
-    }, error = function(e) {
-      warning("No se pudo guardar el archivo de cache: ", conditionMessage(e),
-              call. = FALSE)
-      FALSE
-    })
-    if (!ok) return(FALSE)
-    if (file.exists(archivo_cache)) unlink(archivo_cache)
-    movido <- file.rename(temporal, archivo_cache)
-    if (!movido) {
-      movido <- file.copy(temporal, archivo_cache, overwrite = TRUE)
-      unlink(temporal)
+    guardar_seguro(list(tipo = "ST5NEW_FASE_SELECCION", firma = firma_fase,
+                        fecha_generacion = Sys.time(), resultado = fase), archivo_fase)
+  }
+
+  if (is.null(decisiones$modelo_final) || !nzchar(decisiones$modelo_final)) {
+    attr(fase, "cache_estado") <- estado_cache_fase
+    attr(fase, "archivo_fase") <- archivo_fase
+    return(fase)
+  }
+
+  if (!isTRUE(forzar) && file.exists(archivo_final)) {
+    cache_final <- tryCatch(readRDS(archivo_final), error = function(e) NULL)
+    if (is.list(cache_final) && identical(cache_final$tipo, "ST5NEW_ANALISIS_FINAL") &&
+        identical(cache_final$firma, firma_final) && is.list(cache_final$resultado)) {
+      resultado <- cache_final$resultado
+      attr(resultado, "cache_estado") <- "final_recuperado"
+      return(resultado)
     }
-    isTRUE(movido)
   }
 
-  if (!isTRUE(forzar) && file.exists(archivo_cache)) {
-    cache_guardado <- tryCatch(readRDS(archivo_cache), error = function(e) NULL)
-    cache_con_resultado <- is.list(cache_guardado) &&
-      is.list(cache_guardado$firma) && is.list(cache_guardado$resultado)
-
-    if (cache_con_resultado) {
-      firma_anterior <- cache_guardado$firma
-      cache_actual <- identical(cache_guardado$tipo, "ST5NEW_CACHE_ANALISIS") &&
-        identical(firma_anterior, firma)
-
-      if (cache_actual) {
-        message("Cache: se reutilizan los resultados guardados; no se reestiman los modelos.")
-        resultado <- cache_guardado$resultado
-        attr(resultado, "cache_estado") <- "recuperado"
-        return(resultado)
-      }
-
-      # Migracion unica: conserva resultados previos si los datos, los
-      # parametros y el entorno coinciden. Las huellas del codigo se actualizan
-      # al guardar el nuevo formato; para recalcular, usar forzar = TRUE.
-      cache_compatible <- identical(firma_anterior$md5_datos, firma$md5_datos) &&
-        identical(firma_anterior$fecha_corte, firma$fecha_corte) &&
-        identical(firma_anterior$fecha_intervencion, firma$fecha_intervencion) &&
-        identical(as.integer(firma_anterior$frecuencia), firma$frecuencia) &&
-        identical(firma_anterior$version_R, firma$version_R) &&
-        identical(firma_anterior$paquetes, firma$paquetes)
-
-      if (cache_compatible) {
-        resultado <- cache_guardado$resultado
-        guardado <- guardar_objeto_cache(resultado)
-        message("Cache: se conservaron y migraron los resultados ya calculados.")
-        attr(resultado, "cache_estado") <- if (guardado) "migrado" else "recuperado_legacy"
-        return(resultado)
-      }
-    }
-    message("Cache: los resultados no corresponden a los datos o parametros actuales; se recalculara el analisis.")
-  } else if (isTRUE(forzar)) {
-    message("Cache: se solicito un recalculo completo.")
-  } else {
-    message("Cache: no hay resultados guardados; se calculara el analisis por primera vez.")
-  }
-
-  resultado <- calcular_analisis(
-    archivo = archivo_abs,
-    fecha_corte = fecha_corte,
-    fecha_intervencion = fecha_intervencion,
-    frecuencia = frecuencia
-  )
-
-  if (guardar_objeto_cache(resultado)) {
-    message("Cache: resultados guardados en ", archivo_cache)
-  } else {
-    warning("El analisis termino, pero no se pudo guardar el cache en: ",
-            archivo_cache, call. = FALSE)
-  }
-  attr(resultado, "cache_estado") <- "calculado"
+  resultado <- finalizar_analisis(fase, modelo_elegido = decisiones$modelo_final)
+  guardar_seguro(list(tipo = "ST5NEW_ANALISIS_FINAL", firma = firma_final,
+                      fecha_generacion = Sys.time(), resultado = resultado), archivo_final)
+  attr(resultado, "cache_estado") <- if (estado_cache_fase == "recuperada") {
+    "fase_recuperada_y_finalizada"
+  } else "final_calculado"
   resultado
 }

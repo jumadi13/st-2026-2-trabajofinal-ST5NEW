@@ -1,392 +1,742 @@
 ---
-title: "Trabajo final de Series de tiempo"
+title: "Análisis de la serie diaria de incidentes viales de motocicleta"
+subtitle: "Estimación y diagnóstico de un modelo SARIMA"
 author:
   - "Angie Melissa Montoya Urrego"
   - "Sofía Valentina Lopez Ramirez"
   - "Juan Manuel Diaz Larrea"
+date: today
+lang: es
 format:
   html:
+    embed-resources: true
     toc: true
-    toc-title: "Contenido"
-editor: visual
+    toc-depth: 2
+    number-sections: false
+    code-fold: show
+    code-summary: "Código"
+    code-tools: false
+    fig-align: center
+    df-print: kable
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    toc: true
+    number-sections: false
+    geometry: margin=2.5cm
+    fontsize: 11pt
+crossref:
+  fig-title: "Figura"
+bibliography: Referencias.bib
+params:
+  fecha_corte: null
+  fecha_intervencion: "2020-03-21"
+  recalcular: false
 execute:
+  echo: true
   warning: false
   message: false
 ---
 
-```{r}
-library(readxl)
-library(forecast)
-library(urca)
-```
+# Introducción
 
-# Preparación de los datos
+Este análisis parte de los registros de incidentes viales de motocicleta para construir una serie diaria y estudiar cómo cambia su comportamiento a lo largo del tiempo. Además del patrón asociado a los días de la semana, llama la atención la caída que aparece alrededor del 21 de marzo de 2020. Esa fecha se toma como un posible punto de intervención y se contrasta con distintas especificaciones estadísticas; por sí sola, no permite atribuir el cambio a una causa determinada.
 
-Cargar base de datos
+El recorrido incluye la preparación de los datos, la transformación de la serie, la elección de los órdenes de diferenciación, la identificación de candidatos SARIMA, su estimación y el diagnóstico de los residuos. Con ello buscamos establecer qué tan bien representa el modelo la estructura temporal observada. La capacidad predictiva todavía no se evalúa: para eso será necesario comparar pronósticos fuera de muestra, revisar la cobertura de sus intervalos y estudiar si las conclusiones se mantienen bajo otras configuraciones.
 
-```{r}
-datos <- read_excel("../datos/incidentes_viales_motos.xlsx")
-```
+# Preparación y descripción de los datos
 
-Construir la serie diaria de incidentes
+La base utilizada es `datos/incidentes_viales_motos.xlsx`. Para obtener el conteo diario se conserva una sola observación por cada combinación de radicado y fecha del incidente; después se completa el calendario entre el primer y el último día disponible. La serie mantiene la frecuencia diaria. El periodo estacional se fija en siete porque el patrón que interesa estudiar es el de los días de la semana, no una agregación semanal de los registros.
+
+La función `leer_serie()` se encarga de depurar los registros, construir el calendario y devolver la serie en formato `ts`. También admite una fecha de corte mediante el parámetro `fecha_corte`; cuando no se especifica, utiliza toda la información disponible en el archivo.
+
+El análisis se ejecuta en dos fases. La primera guarda la transformación, la integración, la identificación EACF, la comparación de candidatos y los diagnósticos de los dos finalistas en `salidas/etapa_seleccion_modelo.rds`. El analista revisa esos resultados y registra el modelo elegido en `config/decisiones_analisis.R`. La segunda ejecución recupera esa fase y hace la detección final de atípicos solo para el orden seleccionado. Para reconstruir la primera fase se puede cambiar `recalcular: false` por `recalcular: true` en los parámetros del documento o ejecutar el script con `--forzar`.
 
 ```{r}
-datos$FECHA_INCIDENTE <- as.Date(datos$FECHA_INCIDENTE)
-datos$NRO_RADICADO <- as.character(datos$NRO_RADICADO)
+#| label: setup
+#| include: false
 
-datos <- datos[!is.na(datos$FECHA_INCIDENTE), ]
-
-# Se cuenta cada radicado una sola vez por fecha.
-datos <- unique(datos[
-  !is.na(datos$NRO_RADICADO) & datos$NRO_RADICADO != "",
-  c("NRO_RADICADO", "FECHA_INCIDENTE")
-])
-
-# Se completa el calendario para incluir los días sin incidentes.
-fechas <- seq(min(datos$FECHA_INCIDENTE),
-              max(datos$FECHA_INCIDENTE),
-              by = "day")
-
-conteo <- tabulate(
-  match(datos$FECHA_INCIDENTE, fechas),
-  nbins = length(fechas)
+# Localizar la raiz del repositorio para que el documento funcione desde
+# la carpeta del proyecto o desde informe/.
+candidatos_raiz <- c(".", "..", "../..")
+es_raiz <- vapply(candidatos_raiz, function(ruta) {
+  dir.exists(file.path(ruta, "R")) &&
+    file.exists(file.path(ruta, "datos", "incidentes_viales_motos.xlsx"))
+}, logical(1))
+if (!any(es_raiz)) {
+  stop("No se encontro la raiz del repositorio. Abra el proyecto completo y ejecute el QMD desde informe/.",
+       call. = FALSE)
+}
+raiz_proyecto <- normalizePath(
+  candidatos_raiz[which(es_raiz)[1]], winslash = "/", mustWork = TRUE
 )
 
-# Serie de tiempo diaria con estacionalidad semanal (frecuencia = 7)
-y <- ts(conteo, frequency = 7)
-```
+archivos_R <- sort(list.files(
+  file.path(raiz_proyecto, "R"), pattern = "\\.R$", full.names = TRUE
+))
+if (!length(archivos_R) ||
+    !all(c("07_flujo_analisis.R", "08_cache_resultados.R") %in% basename(archivos_R))) {
+  stop("Faltan funciones del flujo de analisis en R/.", call. = FALSE)
+}
+for (archivo_R in archivos_R) sys.source(archivo_R, envir = .GlobalEnv)
 
-Función auxiliar para dibujar el eje de fechas cada tres meses
+fecha_corte <- if (is.null(params$fecha_corte) || identical(params$fecha_corte, "")) {
+  NULL
+} else as.Date(params$fecha_corte)
+fecha_intervencion <- as.Date(params$fecha_intervencion)
+archivo_datos <- file.path(raiz_proyecto, "datos", "incidentes_viales_motos.xlsx")
 
-```{r}
-eje_fechas <- function() {
-  axis.Date(1,
-            at = seq(min(fechas), max(fechas), by = "3 months"),
-            format = "%m-%Y")
+# El QMD representa la fase final. Primero se ejecuta analisis/ejecutar_analisis.R
+# sin modelo_final, se revisan los dos finalistas y luego se registra la decision
+# explicita en config/decisiones_analisis.R.
+archivo_config <- file.path(raiz_proyecto, "config", "decisiones_analisis.R")
+if (!file.exists(archivo_config)) {
+  stop("Falta config/decisiones_analisis.R. Ejecute el flujo desde analisis/.",
+       call. = FALSE)
+}
+config_env <- new.env(parent = .GlobalEnv)
+sys.source(archivo_config, envir = config_env)
+decisiones_analisis <- config_env$decisiones_analisis
+if (is.null(decisiones_analisis$modelo_final)) {
+  stop(paste0(
+    "El flujo aun esta en seleccion_pendiente. Revise salidas/diagnostico_finalistas.csv, ",
+    "defina modelo_final en config/decisiones_analisis.R y vuelva a renderizar."
+  ), call. = FALSE)
+}
+
+resultado <- ejecutar_analisis(
+  archivo = archivo_datos,
+  fecha_corte = fecha_corte,
+  fecha_intervencion = fecha_intervencion,
+  frecuencia = 7,
+  decisiones = decisiones_analisis,
+  forzar = isTRUE(params$recalcular)
+)
+if (!identical(resultado$estado, "finalizado")) {
+  stop("El analisis no alcanzo la fase final. Revise config/decisiones_analisis.R.",
+       call. = FALSE)
+}
+
+fechas <- resultado$datos$fechas
+conteo <- resultado$datos$conteos
+lambda <- resultado$boxcox$lambda_usado
+modelo_base <- resultado$modelo_final
+modelo_diagnostico <- resultado$modelo_diagnostico
+modelo_elegido <- resultado$modelo_final_nombre
+
+fmt <- function(x, digits = 2) {
+  if (length(x) != 1L || is.na(x) || !is.finite(x)) return("no disponible")
+  formatC(x, format = "f", digits = digits, decimal.mark = ",")
+}
+
+# Comparacion de candidatos: criterios CSS en muestra comun.
+tabla_bic <- resultado$comparacion_modelos$tabla
+validos_bic <- tabla_bic$ajuste_css_ok & is.finite(tabla_bic$BIC)
+tabla_bic <- tabla_bic[validos_bic, , drop = FALSE]
+tabla_bic <- tabla_bic[order(tabla_bic$BIC), , drop = FALSE]
+if (!nrow(tabla_bic)) stop("No hay modelos SARIMA validos para reportar.")
+modelo_por_bic <- resultado$comparacion_modelos$mejor_modelo_BIC
+modelo_por_aic <- resultado$comparacion_modelos$mejor_modelo_AIC
+modelo_seleccionado <- resultado$modelo_final_nombre
+brecha_bic <- if (nrow(tabla_bic) >= 2L) tabla_bic$BIC[2] - tabla_bic$BIC[1] else NA_real_
+tabla_finalistas <- resultado$comparacion_modelos$finalistas
+resumen_finalistas <- resultado$resumen_finalistas
+
+# Detalle de los cuatro bloques de diagnostico de cada finalista.
+apilar_diagnostico <- function(campo) {
+  piezas <- lapply(names(resultado$diagnosticos_finalistas), function(nombre) {
+    tabla <- resultado$diagnosticos_finalistas[[nombre]][[campo]]
+    if (is.null(tabla) || !nrow(tabla)) return(NULL)
+    data.frame(modelo = nombre, tabla, check.names = FALSE,
+               stringsAsFactors = FALSE)
+  })
+  piezas <- Filter(Negate(is.null), piezas)
+  if (length(piezas)) do.call(rbind, piezas) else data.frame()
+}
+tabla_parametros_finalistas <- apilar_diagnostico("parametros")
+tabla_acf_finalistas <- apilar_diagnostico("acf_residuos")
+tabla_ljung_finalistas <- apilar_diagnostico("ljung_box")
+tabla_normalidad_finalistas <- apilar_diagnostico("normalidad")
+formatear_raices <- function(raices, modelo) {
+  piezas <- list()
+  if (length(raices$raices_AR)) {
+    piezas[[length(piezas) + 1L]] <- data.frame(
+      modelo = modelo, componente = "AR",
+      raiz = sprintf("%.5f %+.5fi", Re(raices$raices_AR), Im(raices$raices_AR)),
+      modulo = raices$modulos_AR, stringsAsFactors = FALSE
+    )
+  }
+  if (length(raices$raices_MA)) {
+    piezas[[length(piezas) + 1L]] <- data.frame(
+      modelo = modelo, componente = "MA",
+      raiz = sprintf("%.5f %+.5fi", Re(raices$raices_MA), Im(raices$raices_MA)),
+      modulo = raices$modulos_MA, stringsAsFactors = FALSE
+    )
+  }
+  if (length(piezas)) do.call(rbind, piezas) else data.frame()
+}
+piezas_raices_finalistas <- lapply(names(resultado$diagnosticos_finalistas), function(nombre) {
+  formatear_raices(resultado$diagnosticos_finalistas[[nombre]]$raices, nombre)
+})
+piezas_raices_finalistas <- Filter(function(x) nrow(x) > 0L, piezas_raices_finalistas)
+tabla_raices_finalistas <- if (length(piezas_raices_finalistas)) {
+  do.call(rbind, piezas_raices_finalistas)
+} else data.frame()
+
+# Comparacion de intervenciones y resumen de sus parametros.
+tabla_intervencion <- resultado$intervencion$tabla
+aicc_nula <- tabla_intervencion$AICc[tabla_intervencion$intervencion == "Ninguna"][1]
+aicc_elegida <- tabla_intervencion$AICc[
+  tabla_intervencion$intervencion == resultado$intervencion$tipo_elegido
+][1]
+delta_intervencion <- resultado$intervencion$delta
+vida_media_intervencion <- if (length(delta_intervencion) == 1L &&
+  is.finite(delta_intervencion) && delta_intervencion > 0 && delta_intervencion < 1) {
+  log(0.5) / log(delta_intervencion)
+} else NA_real_
+
+parametros <- resultado$tabla_parametros
+idx_beta <- which(parametros$parametro == "intervencion")
+beta_final <- if (length(idx_beta)) parametros$estimacion[idx_beta[1]] else NA_real_
+ee_beta_final <- if (length(idx_beta)) parametros$error_estandar[idx_beta[1]] else NA_real_
+
+rezagos_ljung <- resultado$ljung_box$rezago
+ljung_p <- resultado$ljung_box$valor_p
+ljung_ok <- length(ljung_p) > 0L && all(is.finite(ljung_p)) && all(ljung_p >= 0.05)
+raices <- resultado$raices
+min_modulo_ar <- if (length(raices$modulos_AR)) min(raices$modulos_AR) else NA_real_
+min_modulo_ma <- if (length(raices$modulos_MA)) min(raices$modulos_MA) else NA_real_
+
+nombres_dias <- c("domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado")
+dia_semana <- nombres_dias[as.POSIXlt(fechas)$wday + 1L]
+tabla_dias <- aggregate(conteo, by = list(dia = factor(dia_semana, levels = nombres_dias)), FUN = mean)
+names(tabla_dias)[2] <- "media_incidentes"
+
+idx_evento <- which(fechas == fecha_intervencion)
+if (length(idx_evento) == 1L) {
+  idx_contexto <- seq.int(max(1L, idx_evento - 4L), min(length(fechas), idx_evento + 3L))
+  tabla_contexto <- data.frame(fecha = fechas[idx_contexto], incidentes = conteo[idx_contexto])
+} else {
+  tabla_contexto <- data.frame(fecha = as.Date(character()), incidentes = integer())
 }
 ```
 
-# Paso 1. Graficar la serie, ACF y PACF
-
-## 1.1 Identificar el evento (la pandemia)
-
-La caída de 2020 es un **evento externo conocido**, por eso en este trabajo aplicamos un **análisis de intervención** (Box y Tiao, 1975) dentro del proceso. Primero hay que ubicar la fecha exacta en que cambia el comportamiento de la serie:
+La serie final reúne **`r length(conteo)` días consecutivos**, desde el **`r format(min(fechas), "%d/%m/%Y")`** hasta el **`r format(max(fechas), "%d/%m/%Y")`**. La base contiene `r resultado$datos$n_original` filas y, tras retirar los registros repetidos, quedan `r resultado$datos$n_unicos` combinaciones únicas de radicado y fecha. En esta lectura no fue necesario excluir filas por falta de radicado o fecha.
 
 ```{r}
-fecha_intervencion <- as.Date("2020-03-21")
-inicio <- which(fechas == fecha_intervencion)
-
-# Días alrededor del cambio
-alrededor <- (inicio - 4):(inicio + 3)
-data.frame(fecha = fechas[alrededor], incidentes = conteo[alrededor])
+knitr::kable(resultado$datos$resumen,
+             col.names = c("Medida", "Valor"),
+             caption = "Resumen de la lectura, depuración y agregación diaria.")
 ```
 
-El día **`r format(fecha_intervencion, "%d-%m-%Y")`** el conteo pasa de 58 a 18 incidentes en un solo día, y se mantiene muy bajo durante semanas. Esa es la fecha de inicio de la intervención.
-
-## 1.2 Serie, ACF y PACF originales
+El gráfico permite ubicar dos rasgos de la muestra: una variación diaria considerable y una caída muy marcada alrededor de marzo de 2020. La línea vertical señala la fecha a partir de la cual se comparan las intervenciones. La figura sirve para plantear esa comparación; por sí sola no permite explicar por qué cambió el conteo.
 
 ```{r}
-#| fig-height: 5
-plot(fechas, conteo, type = "l",
-     main = "Número diario de incidentes",
-     xlab = "Fecha", ylab = "Incidentes",
-     xaxt = "n")
-eje_fechas()
-
-# Marca del inicio de la intervención
-abline(v = fecha_intervencion, col = "red", lty = 2, lwd = 2)
-legend("bottomleft", legend = "Inicio de la pandemia (21-03-2020)",
-       col = "red", lty = 2, lwd = 2, bty = "n")
-```
-
-```{r}
+#| label: fig-serie-original
+#| fig-cap: "Conteo diario de incidentes viales de motocicleta; la línea vertical señala la fecha candidata de intervención."
+#| fig-width: 10
 #| fig-height: 4.5
-par(mfrow = c(1, 2))
-Acf(y,  lag.max = 60, main = "ACF de la serie original")
-Pacf(y, lag.max = 60, main = "PACF de la serie original")
-par(mfrow = c(1, 1))
-```
-
-La ACF decae muy lento y tiene picos en los rezagos 7, 14, 21, ... (estacionalidad semanal: el número de incidentes depende del día de la semana). Además, la caída de 2020 introduce un cambio de nivel que infla la persistencia de la serie, así que estas gráficas no se pueden interpretar todavía: primero hay que tratar la intervención.
-
-# Paso 2. Transformar
-
-Aquí se hacen dos ajustes previos a la identificación del modelo: estabilizar la varianza (Box-Cox) y **remover el efecto de la pandemia** (intervención).
-
-## 2.1 Transformación Box-Cox (estabilizar la varianza)
-
-El parámetro $\lambda$ se estima con los datos **anteriores a la pandemia**, porque la caída de 2020 distorsiona la relación entre nivel y variabilidad.
-
-```{r}
-y_pre <- ts(conteo[1:(inicio - 1)], frequency = 7)
-
-lambda_total <- BoxCox.lambda(y)
-lambda_pre   <- BoxCox.lambda(y_pre)
-
-c(lambda_toda_la_serie = lambda_total, lambda_pre_pandemia = lambda_pre)
-```
-
-Con los datos previos a la pandemia, $\lambda \approx$ `r round(lambda_pre, 2)`, que es prácticamente 0.5, es decir, la **raíz cuadrada**, la transformación típica para conteos. Se usa $\lambda = 0.5$.
-
-```{r}
-lambda <- 0.5
-y_bc <- BoxCox(y, lambda)
+plot(fechas, conteo, type = "l", col = "gray30",
+     xlab = "Fecha", ylab = "Incidentes por día",
+     main = "Serie diaria de incidentes viales de motocicleta")
+abline(v = fecha_intervencion, col = "firebrick", lty = 2, lwd = 2)
+legend("topleft", legend = "Fecha candidata de intervención",
+       col = "firebrick", lty = 2, bty = "n")
 ```
 
 ```{r}
-#| fig-height: 6
-par(mfrow = c(2, 1))
-plot(fechas, conteo, type = "l", xaxt = "n",
-     main = "Serie original", xlab = "Fecha", ylab = "Incidentes")
-eje_fechas()
-plot(fechas, y_bc, type = "l", xaxt = "n",
-     main = "Serie transformada (Box-Cox, lambda = 0.5)",
-     xlab = "Fecha", ylab = "Incidentes transformados")
-eje_fechas()
-par(mfrow = c(1, 1))
+knitr::kable(tabla_dias, digits = 2,
+             col.names = c("Día de la semana", "Media de incidentes"),
+             caption = "Media del número de incidentes según el día de la semana.")
 ```
 
-## 2.2 Efecto de la pandemia (análisis de intervención)
+El patrón semanal aparece con claridad en los promedios: los domingos registran el menor conteo, con 51,83 incidentes, y los martes el mayor, con 75,24. De lunes a sábado, salvo el domingo, los valores medios se mantienen entre aproximadamente 70 y 75 incidentes. Esta diferencia respalda trabajar con un periodo estacional de siete observaciones. La frecuencia de la serie sigue siendo diaria; el periodo siete representa la repetición semanal y no una agregación de los registros en semanas.
 
-Siguiendo a Box y Tiao, primero se identifica la dinámica "normal" de la serie con los datos **antes** del evento (modelo de ruido) y luego se agrega la variable de intervención.
+## Cambio alrededor de la fecha candidata
 
-**Modelo de ruido (solo datos pre-pandemia):**
+La fecha `r format(fecha_intervencion, "%d/%m/%Y")` se tomó como punto de referencia porque el conteo cae de 58 incidentes el 20 de marzo a 18 el día 21, 12 el 22 y 8 el 23; el 24 vuelve a 23. Es un cambio lo bastante abrupto como para estudiar si una intervención mejora la representación de la serie. La elección de esa fecha no identifica la causa del descenso ni permite atribuirlo automáticamente a un acontecimiento externo.
 
 ```{r}
-y_bc_pre <- ts(y_bc[1:(inicio - 1)], frequency = 7)
-
-modelo_pre <- auto.arima(y_bc_pre, stepwise = FALSE, approximation = FALSE)
-modelo_pre
-
-orden <- arimaorder(modelo_pre)   # p, d, q, P, D, Q, periodo
+knitr::kable(tabla_contexto,
+             col.names = c("Fecha", "Incidentes"),
+             caption = "Conteos diarios alrededor de la fecha candidata de intervención.")
 ```
 
-**Variables de intervención.** Se comparan tres formas de efecto:
+# Marco teórico
 
--   **Sin intervención:** el modelo ignora la pandemia.
--   **Escalón:** vale 0 antes del 21-03-2020 y 1 después (cambio de nivel permanente).
--   **Pulso con decaimiento exponencial:** vale 1 el día del inicio y luego se desvanece como $\delta^{t}$ (caída fuerte que se va recuperando poco a poco). El valor de $\delta$ se elige minimizando el AICc.
+El análisis combina transformación de escala, pruebas de integración, identificación de la dependencia temporal y regresores para representar cambios externos. La especificación se mantiene ligada a las decisiones que se implementan en las funciones del repositorio: no se incluyen métodos que luego no intervengan en la estimación.
+
+## Notación y operadores
+
+| Símbolo | Definición |
+|:--|:--|
+| \(Y_t\) | Conteo diario de incidentes en el instante \(t\). |
+| \(Z_t=T_\lambda(Y_t)\) | Serie después de la transformación Box--Cox. |
+| \(B\) | Operador de rezago: \(BZ_t=Z_{t-1}\). |
+| \(m\) | Periodo estacional; en la serie diaria, \(m=7\). |
+| \(\nabla=1-B\) | Diferencia regular. |
+| \(\nabla_m=1-B^m\) | Diferencia estacional de periodo \(m\). |
+| \(d,D\) | Órdenes de diferenciación regular y estacional. |
+| \(p,q,P,Q\) | Órdenes AR y MA regulares y estacionales. |
+| \(\varepsilon_t\) | Innovación del modelo, con media cero y varianza constante. |
+| \(X_t,\beta\) | Regresores asociados a intervenciones conocidas y sus coeficientes. |
+| \(T,b,\delta\) | Fecha del evento, retardo de respuesta y parámetro de propagación. |
+| \(S_t^{(T)},P_t^{(T)}\) | Funciones escalón y pulso en la fecha \(T\). |
+| \(\omega,\lambda_T\) | Magnitud del efecto y estadístico estandarizado para detectar un atípico en \(T\). |
+| \(AO,IO,LS,TC\) | Atípico aditivo, innovativo, cambio de nivel y cambio temporal. |
+| \(\gamma(k),\rho(k)\) | Autocovarianza y autocorrelación al rezago \(k\). |
+| \(\ell(\widehat\theta),K,n\) | Log-verosimilitud, número de parámetros y tamaño efectivo de muestra. |
+
+Un proceso débilmente estacionario tiene media y varianza constantes y una covarianza que depende del rezago, no del tiempo calendario. Las diferencias eliminan componentes persistentes de nivel: \(\nabla Z_t=Z_t-Z_{t-1}\) y \(\nabla_m Z_t=Z_t-Z_{t-m}\). Para esta serie, la segunda operación compara cada observación con el mismo día de la semana anterior. La diferenciación se aplica solo cuando la evidencia de las pruebas y de la función de autocorrelación la respalda.
+
+## Transformación Box--Cox
+
+Para \(y_t>0\), la transformación Box--Cox es
+
+\[
+T_\lambda(y_t)=
+\begin{cases}
+(y_t^\lambda-1)/\lambda, & \lambda\ne 0,\\
+\log(y_t), & \lambda=0.
+\end{cases}
+\]
+
+La estimación se hace mediante un perfil de verosimilitud construido sobre la muestra anterior al cambio candidato. Para cada \(\lambda\), se aplica la normalización por media geométrica y se calcula la suma de cuadrados residual \(S(\lambda)\) de un modelo AR auxiliar sobre la serie doblemente diferenciada, regular y estacional. El estadístico de perfil es
+
+\[
+G(\lambda)=n^*\log\left\{\frac{S(\lambda)}{S(\widehat\lambda)}\right\},
+\]
+
+con \(n^*\) igual al tamaño efectivo de la regresión auxiliar. Al nivel del 5 %, los valores compatibles satisfacen \(G(\lambda)\leq\chi^2_{1,0.95}\). Además del intervalo de compatibilidad, se revisa si \(\lambda=1\) es admisible, si los órdenes del AR auxiliar modifican la conclusión y si la dispersión de las diferencias es parecida en las dos mitades de la muestra previa. La transformación seleccionada se aplica a toda la serie, pero su parámetro se estima sin utilizar observaciones posteriores a la intervención [@BoxCox1964].
+
+## Integración regular y estacional
+
+La integración estacional se examina con la prueba HEGY. Esta descompone las raíces estacionales y permite contrastar las asociadas a las frecuencias del ciclo. Se utiliza el contraste conjunto de las raíces estacionales, con constante y dummies estacionales; una especificación que añade tendencia se conserva como análisis de sensibilidad. Los rezagos aumentados se seleccionan por BIC. La hipótesis nula del contraste conjunto es la presencia de raíces estacionales; por tanto, un valor p alto no permite descartarlas [@HyllebergEtAl1990].
+
+HEGY no se interpreta de forma aislada. La ACF de la serie con una diferencia regular se revisa en los rezagos \(m,2m,3m\) y \(4m\). Una persistencia positiva en varios múltiplos semanales respalda la diferencia estacional. En la regla operativa, \(D=1\) se adopta cuando HEGY no rechaza el contraste conjunto y la ACF confirma persistencia; si los criterios discrepan, se conserva \(D=0\) y se informa la discrepancia. La PACF en esos rezagos se presenta como apoyo para identificar la estructura estacional, no como una prueba independiente de raíz unitaria.
+
+La parte regular se estudia después de aplicar el orden estacional elegido. La prueba aumentada de Dickey--Fuller (ADF) incluye constante y selecciona sus rezagos por BIC. Su hipótesis nula es una raíz unitaria; se rechaza cuando el estadístico es más negativo que el valor crítico correspondiente [@DickeyFuller1979]. La KPSS se usa como contraste complementario, con estacionariedad como hipótesis nula [@KwiatkowskiEtAl1992]. La ACF se revisa en los primeros rezagos: una caída lenta y persistencia positiva respalda la necesidad de una diferencia regular. Se aplica \(d=1\) cuando ADF no rechaza la raíz unitaria y la ACF confirma persistencia. Después se repiten ambas comprobaciones sobre la serie con una diferencia regular: solo se permite \(d=2\) si ADF sigue sin rechazar la raíz unitaria y la ACF conserva autocorrelación positiva, y si la ACF(1) no es negativa y significativa. Si los criterios discrepan, se conserva el orden menor. La PACF ayuda después a reconocer una posible estructura autorregresiva de corto plazo.
+
+La regresión auxiliar ADF sobre la serie estacionalmente diferenciada \(w_t\) se escribe como
+
+\[
+\Delta w_t=\alpha+\pi w_{t-1}+\sum_{j=1}^{k}\gamma_j\Delta w_{t-j}+u_t,
+\]
+
+con \(H_0:\pi=0\) frente a \(H_1:\pi<0\). El número máximo de rezagos se fija con la regla de potencia de la muestra y el BIC determina cuántos rezagos aumentados se conservan. Para la primera diferencia regular se exige que ADF no rechace \(H_0\) y que la ACF muestre persistencia: el primer rezago debe superar la banda positiva y al menos tres de los seis primeros deben hacerlo. Si ambos criterios coinciden después de aplicar \(d=1\), se repite la evaluación. Una segunda diferencia solo se considera cuando la raíz unitaria y la persistencia siguen presentes, y no hay una ACF(1) negativa significativa que sugiera sobrediferenciación. Si los criterios discrepan, se conserva el orden menor. La PACF se conserva para reconocer la dependencia autorregresiva, no para sustituir el contraste de raíz unitaria.
+
+En los gráficos de ACF y PACF se utiliza como referencia aproximada la banda \(\pm1.96/\sqrt{n}\), donde \(n\) es el número de observaciones de la serie examinada. La decisión estacional exige que el contraste conjunto HEGY no rechace las raíces estacionales y que al menos dos de los tres primeros múltiplos semanales de la ACF de \(\nabla Z_t\) excedan la banda positiva. Así, los órdenes se fijan con una regla explícita y conservadora, y no por una lectura aislada de los gráficos.
+
+## Identificación y modelo SARIMA
+
+La ACF mide la correlación entre observaciones separadas por un rezago y la PACF mide la asociación restante tras controlar los rezagos intermedios. Sus patrones orientan la propuesta de órdenes AR y MA. La EACF aporta una matriz de símbolos: se buscan triángulos de celdas no significativas y se conservan los vértices no dominados que cumplen la cobertura mínima establecida. Así, la EACF restringe directamente los pares regulares \((p,q)\). En paralelo, las señales de ACF y PACF en los rezagos estacionales \((m,2m,3m)\) limitan \((P,Q)\). La lista resultante —que puede revisarse y corregirse manualmente— es la única que pasa a la comparación de criterios.
+
+Una representación SARIMA multiplicativa con intervención es
+
+\[
+Z_t=X_t^{\mathsf T}\beta+n_t,
+\]
+
+\[
+\phi(B)\Phi(B^m)(1-B)^d(1-B^m)^D n_t
+=\theta(B)\Theta(B^m)\varepsilon_t,
+\]
+
+donde \(n_t\) es el error SARIMA. Los polinomios regulares y estacionales describen la dependencia de corto plazo y la que aparece en múltiplos del periodo semanal [@BrockwellDavis2016]. Antes de comparar modelos se decide la constante o deriva. Con \(d+D\geq2\) no se incluye por defecto, porque impondría una tendencia polinómica de grado al menos dos en niveles. Si \(d+D<2\), se evalúa el error estándar de la media de la serie diferenciada con \(h=s+1\); si el factor estimado no es positivo, se recurre al estadístico \(t\) de la constante en el modelo de referencia y se incluye solo si \(|t|>2\). La decisión se repite después de ajustar los atípicos preliminares, porque los órdenes de integración pueden cambiar. La estimación se realiza por máxima verosimilitud solo para los ganadores de AIC y BIC, después de calcular los criterios CSS sobre una muestra común. La selección se ordena por BIC,
+
+\[
+\operatorname{AIC}=-2\ell(\widehat\theta)+2K,\qquad
+\operatorname{BIC}=-2\ell(\widehat\theta)+K\log(n),
+\]
+
+con AIC y AICc como medidas complementarias [@Schwarz1978]. En la comparación CSS, \(K\) incluye los parámetros dinámicos y regresores comunes; cuando la respuesta de intervención es gradual también se cuenta el parámetro \(\delta\), estimado por perfil. Estos criterios se comparan únicamente entre candidatos con la misma muestra efectiva, transformación, diferenciación y regresores.
+
+## Intervenciones conocidas
+
+Cuando la fecha de un evento se conoce, su efecto se representa mediante una función indicadora y se estima junto con el ruido ARIMA. Se consideran cuatro respuestas: escalón (cambio abrupto permanente), pulso (cambio abrupto de un periodo), escalón filtrado (efecto gradual permanente) y pulso filtrado (efecto gradual temporal). Para las dos respuestas graduales, \(0<\delta<1\) controla la velocidad de propagación; el retardo \(b\) se fija en cero en esta aplicación. Las especificaciones se comparan con un modelo sin intervención, manteniendo fija la dinámica del ruido identificada antes del evento. Los parámetros de la respuesta y del ruido se estiman por máxima verosimilitud sobre la muestra completa; la selección entre formas utiliza AICc, contando \(\delta\) como parámetro adicional cuando corresponde [@BoxTiao1975].
+
+Con \(k=t-T-b\), las funciones de respuesta consideradas son
+
+\[
+S_t^{(T)}=\mathbb{1}(t\geq T),\qquad
+P_t^{(T)}=\mathbb{1}(t=T),
+\]
+
+\[
+G_t^{(T)}=\frac{1-\delta^{k+1}}{1-\delta}\mathbb{1}(k\geq0),\qquad
+C_t^{(T)}=\delta^k\mathbb{1}(k\geq0).
+\]
+
+El modelo para comparar las respuestas es \(Z_t=X_t^{\mathsf T}\beta+N_t\), donde \(N_t\) sigue la estructura SARIMA. La función escalón representa un cambio que permanece; el pulso afecta solo el instante del evento; \(G_t^{(T)}\) acumula el efecto gradualmente y lo mantiene; \(C_t^{(T)}\) produce una respuesta inicial que decae. Antes de comparar estas formas se identifica la dinámica del ruido con los datos anteriores al evento. Luego, cada respuesta se estima conjuntamente con ese ruido en la muestra completa. Esta separación reduce el riesgo de confundir un cambio conocido de nivel con una raíz unitaria.
+
+## Observaciones atípicas y diagnóstico
+
+Se distinguen cuatro tipos de atípicos: aditivo (AO), que afecta una observación; innovativo (IO), cuyo efecto se propaga mediante la dinámica ARIMA; cambio de nivel (LS), que persiste desde una fecha; y cambio temporal (TC), cuyo efecto decae. La detección se hace con el modelo que ya contiene la intervención conocida y con estadísticos estandarizados; el umbral es 3,5. El procedimiento localiza candidatos, construye sus regresores, estima conjuntamente los efectos y descarta los que no conservan evidencia suficiente. Se ejecuta una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno [@ChenLiu1993].
+
+Para una fecha candidata \(T\), las formas básicas se representan como \(AO_t=\omega P_t^{(T)}\), \(LS_t=\omega S_t^{(T)}\) y \(TC_t=\omega\delta^{t-T}S_t^{(T)}\). El atípico innovativo introduce un choque en la innovación, cuyo efecto se propaga según la función de respuesta del modelo ARIMA. La detección se realiza con el modelo que ya contiene la intervención conocida, de modo que sus efectos no se confundan con atípicos. Se evalúan AO, IO, LS y TC con umbral 3,5. La búsqueda se ejecuta en una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno. Los efectos candidatos se estiman conjuntamente y se descartan los que no mantienen significancia. La estimación final incorpora simultáneamente la intervención y los atípicos retenidos.
+
+La condición de causalidad exige que las raíces del polinomio AR estén fuera del círculo unitario; la invertibilidad exige lo mismo para las raíces MA. La prueba de Ljung--Box contrasta la ausencia de autocorrelación residual conjunta hasta un rezago \(h\):
+
+\[
+Q(h)=n(n+2)\sum_{k=1}^{h}\frac{r_k^2}{n-k}.
+\]
+
+El resultado se interpreta junto con la ACF de residuos, la trayectoria temporal y el gráfico Q--Q. No rechazar Ljung--Box no demuestra normalidad ni independencia completa [@LjungBox1978].
+
+# Solución del problema
+
+## Delimitación de la muestra
+
+Se conserva la serie diaria descrita en la sección de datos, con periodo estacional semanal de siete días. La fecha del 21 de marzo de 2020 se utiliza como punto candidato para el análisis de intervención. La transformación, la integración y la identificación inicial del ruido se determinan con las observaciones anteriores a esa fecha; la comparación de intervenciones y la estimación SARIMA se realizan después sobre la muestra completa.
+
+## Transformación Box--Cox
+
+El parámetro se estima con las observaciones anteriores a la fecha candidata. El perfil principal utiliza un AR auxiliar de orden cuatro; la tabla de sensibilidad muestra si la conclusión cambia al utilizar órdenes entre dos y seis.
 
 ```{r}
-t_rel   <- seq_along(conteo) - inicio          # días desde el inicio de la pandemia
-escalon <- as.numeric(t_rel >= 0)
+knitr::kable(resultado$boxcox$tabla, digits = 4,
+             caption = "Resumen del perfil de verosimilitud Box--Cox en la muestra previa.")
+```
 
-decaimiento <- function(delta) ifelse(t_rel >= 0, delta^t_rel, 0)
+El máximo del perfil es \(\widehat\lambda=`r fmt(resultado$boxcox$lambda_hat, 3)`\), con intervalo de compatibilidad al 95 % [`r fmt(resultado$boxcox$intervalo[1], 3)`, `r fmt(resultado$boxcox$intervalo[2], 3)`]. Para \(\lambda=1\), \(G(1)=`r fmt(resultado$boxcox$G_lambda_1, 3)`\) y el valor p asociado es `r fmt(resultado$boxcox$valor_p_lambda_1, 4)`. El valor utilizado es \(\lambda=`r fmt(lambda, 3)`\): `r resultado$boxcox$regla_lambda`. Se conserva la escala original cuando \(\lambda=1\) es compatible; en caso contrario, se elige \(\lambda=0\) o \(\lambda=0.5\) si pertenece al intervalo y es la alternativa simple más cercana al máximo. Si ninguna es compatible, se utiliza el máximo del perfil.
 
-# Ajusta el mismo modelo de ruido, cambiando solo el regresor externo
-ajustar <- function(xreg = NULL) {
-  Arima(y_bc,
-        order    = orden[1:3],
-        seasonal = list(order = orden[4:6], period = 7),
-        xreg     = xreg)
+```{r}
+#| label: fig-boxcox-perfil
+#| fig-cap: "Perfil de verosimilitud de Box--Cox para la muestra anterior a la intervención."
+#| fig-width: 9
+#| fig-height: 4.5
+perfil <- resultado$boxcox$perfil
+plot(perfil$lambda, perfil$G, type = "l", lwd = 1.2,
+     xlab = expression(lambda), ylab = expression(G(lambda)),
+     main = "Perfil de verosimilitud Box--Cox")
+abline(h = resultado$boxcox$critico, lty = 2, col = "firebrick")
+abline(v = 1, lty = 3, col = "gray35")
+abline(v = resultado$boxcox$intervalo, lty = 3, col = "steelblue4")
+abline(v = resultado$boxcox$lambda_hat, lwd = 2, col = "steelblue4")
+legend("topright", legend = c("Crítico 95 %", "lambda = 1", "Máximo del perfil"),
+       lty = c(2, 3, 1), col = c("firebrick", "gray35", "steelblue4"), bty = "n")
+```
+
+```{r}
+knitr::kable(resultado$boxcox$tabla_interes, digits = 4,
+             caption = "Compatibilidad de transformaciones de referencia.")
+knitr::kable(resultado$boxcox$sensibilidad, digits = 4,
+             caption = "Sensibilidad del perfil al orden del AR auxiliar.")
+knitr::kable(resultado$boxcox$dispersion, digits = 3,
+             caption = "Dispersión de las diferencias en las dos mitades de la muestra previa.")
+```
+
+La razón entre las desviaciones estándar de las dos mitades es `r fmt(resultado$boxcox$razon_sd, 3)`. Este resumen complementa el perfil: no reemplaza el contraste de compatibilidad, pero permite revisar si la escala de las diferencias cambia sustancialmente dentro del periodo utilizado para estimar \(\lambda\).
+
+## Integración inicial para construir el modelo provisional
+
+La primera evaluación de integración utiliza únicamente las observaciones anteriores a la intervención conocida. Su propósito es proporcionar órdenes iniciales para construir un modelo provisional con el que se pueda comparar la intervención y detectar atípicos preliminares. Esta decisión se revisa después de retirar los efectos de intervención y atípicos, antes de la identificación final.
+
+```{r}
+knitr::kable(resultado$integracion_pre$hegy, digits = 4,
+             caption = "Pruebas HEGY sobre la muestra anterior a la intervención conocida.")
+knitr::kable(resultado$integracion_pre$estacional, digits = 4,
+             caption = "Decisión estacional inicial con HEGY y ACF.")
+knitr::kable(resultado$integracion_pre$regular, digits = 4,
+             caption = "Decisión regular inicial con ADF, KPSS y ACF.")
+```
+
+La evaluación inicial sugiere \(d=`r resultado$d_pre`\) y \(D=`r resultado$D_pre`\). Estos órdenes son provisionales: no se consideran definitivos hasta volver a evaluar la integración sobre la serie corregida por los efectos deterministas preliminares.
+
+## Identificación preliminar y tratamiento de la intervención conocida
+
+La primera identificación se realiza con las observaciones anteriores al 21 de marzo de 2020, para que el cambio conocido no contamine las funciones de autocorrelación. Sobre esa muestra se aplican ACF, PACF y EACF. La EACF no se limita a mostrarse como un gráfico: sus celdas no significativas se utilizan para proponer pares regulares \((p,q)\), conservando las esquinas no dominadas como candidatos. La ACF y la PACF en los múltiplos del periodo semanal restringen, por separado, los órdenes estacionales \((P,Q)\).
+
+Con ese conjunto reducido se construye un modelo provisional por BIC. Este modelo no se presenta como definitivo: sirve para mantener fijo el orden del ruido al comparar la intervención conocida y ejecutar la detección preliminar de atípicos. Así se evita que la detección vuelva a seleccionar órdenes ARIMA de manera oculta.
+
+```{r}
+knitr::kable(resultado$candidatos_pre$pares_eacf, digits = 0,
+             caption = "Pares regulares propuestos por la EACF para el modelo provisional.")
+knitr::kable(resultado$candidatos_pre$tabla_estacional, digits = 4,
+             caption = "Señales ACF/PACF en los múltiplos semanales para limitar P y Q.")
+knitr::kable(resultado$comparacion_pre$tabla[order(resultado$comparacion_pre$tabla$BIC), ],
+             digits = 3,
+             caption = "Comparación CSS provisional entre los modelos admitidos por la EACF.")
+```
+
+El conjunto provisional contiene `r resultado$candidatos_pre$numero_candidatos` candidatos. El modelo con menor BIC es **`r resultado$nombre_modelo_provisional`**; se utiliza exclusivamente como referencia para las siguientes operaciones preliminares. Los criterios provisionales se calculan con CSS sobre una muestra común, de acuerdo con el procedimiento de la clase 20; no se compara aquí una rejilla irrestricta de órdenes.
+
+### Comparación de la intervención conocida
+
+El orden del ruido se mantiene fijo al comparar la ausencia de intervención con cuatro respuestas: abrupta permanente, abrupta temporal, gradual permanente y gradual temporal. Las respuestas se estiman conjuntamente con el ruido ARIMA en la muestra completa; en las formas graduales se perfila el parámetro \(\delta\). La selección automática por defecto usa AICc, pero también puede imponerse una alternativa después de revisar la tabla en `config/decisiones_analisis.R`.
+
+```{r}
+knitr::kable(resultado$intervencion$tabla, digits = 4,
+             caption = "Comparación de especificaciones de intervención con dinámica de ruido fija.")
+```
+
+La alternativa utilizada es **`r resultado$intervencion$tipo_elegido`** (AICc = `r fmt(aicc_elegida, 2)`), frente a `r fmt(aicc_nula, 2)` del modelo sin intervención. `r if (grepl("Gradual", resultado$intervencion$tipo_elegido)) paste0("El parámetro de propagación estimado es delta = ", fmt(delta_intervencion, 4), ", con vida media de ", fmt(vida_media_intervencion, 1), " días.") else "La respuesta seleccionada es abrupta; no se estima un parámetro de propagación gradual."` El coeficiente de la comparación preliminar es `r fmt(resultado$intervencion$beta_preliminar, 4)` y su error estándar es `r fmt(resultado$intervencion$error_estandar_preliminar, 4)`. Después, la detección final reestima conjuntamente la intervención y los atípicos; el coeficiente actualizado se reporta con los parámetros del modelo final. La comparación cuantifica la evidencia relativa entre las formas consideradas, pero no atribuye causalidad al evento.
+
+```{r}
+#| label: fig-intervencion
+#| fig-cap: "Serie transformada y serie después de retirar el componente determinista de la intervención seleccionada."
+#| fig-width: 10
+#| fig-height: 4.5
+plot(fechas, resultado$serie_boxcox, type = "l", col = "gray60",
+     xlab = "Fecha", ylab = "Escala Box--Cox",
+     main = "Ajuste por intervención")
+lines(fechas, resultado$intervencion$serie_ajustada, col = "steelblue4", lwd = 1.2)
+legend("topleft", legend = c("Transformada", "Sin efecto de intervención"),
+       col = c("gray60", "steelblue4"), lty = 1, bty = "n")
+```
+
+## Detección preliminar de observaciones atípicas
+
+Antes de volver a decidir la integración y la dinámica del ruido, se aplica una primera detección de Chen--Liu sobre **un solo modelo provisional**, con el orden SARIMA fijado y con la intervención conocida incluida como regresor. En cada iteración se busca el atípico más fuerte, se ajusta la serie y se reestima ese mismo orden. Esta etapa es necesaria porque un AO grande puede deformar la ACF y un LS puede hacer que una serie estacionaria parezca no estacionaria; no significa que se ejecuten 96 búsquedas de modelos.
+
+```{r}
+if (nrow(resultado$atipicos_preliminares$tabla) > 0L) {
+  knitr::kable(resultado$atipicos_preliminares$tabla, digits = 4,
+               caption = "Atípicos preliminares encontrados con el modelo provisional de orden fijo.")
+} else {
+  cat("La detección preliminar no retuvo atípicos con el umbral especificado.")
 }
+```
 
-# Mejor delta para el decaimiento
-buscar_delta <- optimize(
-  function(d) ajustar(cbind(decaimiento = decaimiento(d)))$aicc,
-  interval = c(0.95, 0.999)
+La detección preliminar retuvo `r nrow(resultado$atipicos_preliminares$tabla)` observaciones. Sus efectos se retiran junto con la respuesta estimada de la intervención conocida antes de volver a evaluar ADF, HEGY, ACF y PACF. Los resultados de integración que se reportan a continuación corresponden a esa serie ajustada; los resultados iniciales se conservan en `salidas/integracion_inicial_*.csv` para comparar las decisiones antes y después de tratar los atípicos.
+
+## Órdenes de integración revisados
+
+La integración se vuelve a evaluar sobre la serie transformada, ajustada por la intervención conocida y por los atípicos preliminares. HEGY orienta el orden estacional y ADF, acompañado por KPSS y ACF, orienta el orden regular. Los valores sugeridos pueden sobrescribirse en `config/decisiones_analisis.R` mediante `d_final` y `D_final` cuando la revisión sustantiva y gráfica lo justifique.
+
+### Componente estacional
+
+HEGY se estimó con constante y dummies estacionales; una segunda especificación añade tendencia. El contraste conjunto reportado reúne las raíces estacionales del periodo semanal.
+
+```{r}
+hegy_principal <- subset(resultado$integracion$hegy,
+                         especificacion == "Constante y dummies estacionales")
+knitr::kable(hegy_principal, digits = 4,
+             caption = "Estadísticos HEGY de la especificación principal, después del ajuste preliminar.")
+knitr::kable(resultado$integracion$estacional, digits = 4,
+             caption = "Contraste conjunto HEGY y corroboración mediante la ACF estacional.")
+knitr::kable(resultado$integracion$acf_pacf_estacional, digits = 4,
+             caption = "ACF y PACF en múltiplos del periodo semanal después de una diferencia regular.")
+```
+
+El valor p del contraste conjunto es `r fmt(resultado$integracion$p_hegy_conjunta, 4)` en la especificación principal y `r fmt(resultado$integracion$p_hegy_conjunta_tendencia, 4)` al incluir tendencia. La ACF `r if (resultado$integracion$acf_apoya_D) "muestra persistencia en los rezagos estacionales revisados" else "no presenta la persistencia exigida por la regla adoptada"`. La decisión sugerida es **\(D=`r resultado$D`\)**. `r resultado$integracion$concordancia_D`; `r resultado$integracion$concordancia_acf_D`.
+
+### Componente regular
+
+La ADF se aplica después de la diferencia estacional seleccionada. Se incluye una constante y el número de rezagos se elige por BIC. La ACF se evalúa en los primeros rezagos y la PACF se conserva como apoyo para reconocer estructura autorregresiva.
+
+```{r}
+knitr::kable(resultado$integracion$regular, digits = 4,
+             caption = "Contraste ADF, evidencia de persistencia en la ACF y decisión sobre d.")
+knitr::kable(resultado$integracion$acf_pacf_regular, digits = 4,
+             caption = "ACF y PACF después de aplicar D, antes de decidir la diferencia regular.")
+if (nrow(resultado$integracion$acf_pacf_d1) > 0L) {
+  knitr::kable(resultado$integracion$acf_pacf_d1, digits = 4,
+               caption = "ACF y PACF después de una diferencia regular, para decidir si se justifica d = 2.")
+}
+```
+
+El estadístico ADF inicial de esta etapa es `r fmt(resultado$integracion$prueba_adf$ADF_estadistico, 4)` y su valor crítico al 5 % es `r fmt(resultado$integracion$prueba_adf$ADF_critico_5, 4)`. ADF `r if (resultado$integracion$d_sugerido_adf == 1L) "no rechaza" else "rechaza"` la hipótesis de raíz unitaria; la ACF `r if (resultado$integracion$acf_apoya_d) "respalda" else "no respalda"` una persistencia regular. La regla secuencial sugiere **\(d=`r resultado$d`\)**. `r resultado$integracion$concordancia_acf_d` `r resultado$integracion$concordancia_d2`. La KPSS se conserva como evidencia complementaria.
+
+```{r}
+pruebas_comparadas <- rbind(
+  cbind(muestra = "Antes de la intervención y de la detección preliminar", resultado$integracion_pre$prueba_adf),
+  cbind(muestra = "Después de ajustar intervención y atípicos preliminares", resultado$integracion$prueba_adf_final)
 )
-delta <- round(buscar_delta$minimum, 3)
-delta
+knitr::kable(pruebas_comparadas, digits = 4,
+             caption = "Comparación ADF antes y después del ajuste preliminar de intervención y atípicos.")
+knitr::kable(resultado$integracion$acf_pacf_final, digits = 4,
+             caption = "ACF y PACF de la serie limpia y diferenciada con los órdenes seleccionados.")
 ```
 
-```{r}
-m_sin  <- ajustar()
-m_esc  <- ajustar(cbind(escalon = escalon))
-m_dec  <- ajustar(cbind(decaimiento = decaimiento(delta)))
+La integración utilizada en la selección final es \( (d,D)=(`r resultado$d`,`r resultado$D`) \). La tabla comparativa permite comprobar cuánto cambia la evidencia al retirar los efectos preliminares. Si ADF y ACF discrepan, la regla conserva el orden menor; una decisión manual debe quedar registrada en el archivo de configuración.
 
-comparacion <- data.frame(
-  modelo = c("Sin intervención", "Escalón", paste0("Decaimiento (delta = ", delta, ")")),
-  AICc   = c(m_sin$aicc, m_esc$aicc, m_dec$aicc)
+### Decisión sobre constante o deriva
+
+La constante o deriva se decide por separado en la identificación provisional y después de revisar la integración. Con \(d+D\geq2\) se omite por defecto; con \(d+D<2\) se usa el error estándar de la media con \(h=s+1\), y si ese factor no es positivo se recurre al estadístico \(t\) de la constante en el modelo de referencia. La configuración permite imponer una decisión manual mediante `incluir_constante`, pero la decisión debe registrarse con la justificación correspondiente.
+
+```{r}
+tabla_decision_constante <- data.frame(
+  etapa = c("Provisional", "Final"),
+  incluir = c(resultado$decision_constante_pre$incluir,
+              resultado$decision_constante_final$incluir),
+  metodo = c(resultado$decision_constante_pre$metodo,
+             resultado$decision_constante_final$metodo),
+  estadistico = c(resultado$decision_constante_pre$estadistico,
+                 resultado$decision_constante_final$estadistico),
+  error_estandar = c(resultado$decision_constante_pre$error_estandar,
+                     resultado$decision_constante_final$error_estandar),
+  h = c(resultado$decision_constante_pre$h,
+        resultado$decision_constante_final$h),
+  explicacion = c(resultado$decision_constante_pre$explicacion,
+                  resultado$decision_constante_final$explicacion),
+  stringsAsFactors = FALSE
 )
-comparacion$AICc <- round(comparacion$AICc, 1)
-comparacion
+knitr::kable(tabla_decision_constante, digits = 4,
+             caption = "Decisión de incluir constante o deriva en cada etapa.")
 ```
 
-El pulso con decaimiento tiene el menor AICc por mucha diferencia, así que describe mejor lo que pasó: una caída brusca seguida de una recuperación gradual (un escalón supone que el nivel se queda abajo para siempre, y no es lo que muestra la serie).
+## Identificación final de la dinámica del ruido
 
-**Modelo final con intervención:**
+Con la serie ajustada por intervención y atípicos preliminares y con los órdenes \(d,D\) revisados, se vuelve a calcular ACF, PACF y EACF. La EACF limita los pares regulares \(p,q\) y la firma de autocorrelación en los múltiplos semanales limita los órdenes estacionales \(P,Q\). Solo las combinaciones resultantes se llevan a la comparación de criterios.
 
 ```{r}
-modelo_int <- m_dec
-modelo_int
-
-beta <- coef(modelo_int)["decaimiento"]
-ee   <- sqrt(diag(vcov(modelo_int)))["decaimiento"]
-
-data.frame(coeficiente = round(beta, 3),
-           error_est   = round(ee, 3),
-           z           = round(beta / ee, 1),
-           row.names   = "decaimiento")
+#| label: fig-acf-pacf
+#| fig-cap: "ACF y PACF de la serie ajustada por intervención y atípicos preliminares, diferenciada con los órdenes adoptados."
+#| fig-width: 10
+#| fig-height: 4.5
+graficar_acf_pacf(resultado$serie_estacionaria,
+                  lag_max = 4 * resultado$frecuencia,
+                  titulo = "Serie ajustada y diferenciada")
 ```
 
 ```{r}
-# Interpretación del efecto en número de incidentes
-dia0_sin_pandemia <- median(conteo[(inicio - 28):(inicio - 1)])   # nivel típico previo
-dia0_con_pandemia <- InvBoxCox(BoxCox(dia0_sin_pandemia, lambda) + beta, lambda)
-
-vida_media <- log(0.5) / log(delta)
-
-cat("Nivel típico antes de la pandemia:", dia0_sin_pandemia, "incidentes/día\n")
-cat("Nivel estimado el primer día de pandemia:", round(dia0_con_pandemia), "incidentes/día\n")
-cat("Caída inicial estimada:", round(100 * (1 - dia0_con_pandemia / dia0_sin_pandemia)), "%\n")
-cat("Vida media del efecto:", round(vida_media), "días\n")
+eacf_tabla <- as.data.frame(resultado$identificacion$eacf_simbolos)
+knitr::kable(eacf_tabla,
+             caption = "Matriz de símbolos EACF: o indica valor no significativo y x indica valor significativo.")
+knitr::kable(resultado$candidatos$diagnostico_triangulos, digits = 3,
+             caption = "Cobertura de cada posible triángulo de celdas no significativas de la EACF.")
+knitr::kable(resultado$candidatos$pares_eacf, digits = 0,
+             caption = "Pares (p,q) admitidos por los vértices no dominados de la EACF.")
+knitr::kable(resultado$candidatos$tabla_estacional, digits = 4,
+             caption = "Señales ACF/PACF estacionales utilizadas para limitar P y Q.")
+knitr::kable(resultado$candidatos$candidatos, digits = 0,
+             caption = "Conjunto final de modelos SARIMA que pasa a estimación y comparación.")
 ```
 
-El coeficiente es negativo y muy significativo (z = `r round(beta / ee, 1)`): según el modelo, la pandemia redujo los incidentes en cerca de un `r round(100 * (1 - dia0_con_pandemia / dia0_sin_pandemia))` % el primer día, y el efecto se fue disipando con una vida media de `r round(vida_media)` días (casi tres meses).
+La EACF produce `r nrow(resultado$candidatos$pares_eacf)` pares regulares y, junto con las restricciones estacionales, `r resultado$candidatos$numero_candidatos` candidatos SARIMA. La tabla de cobertura permite auditar por qué cada vértice fue o no fue conservado. Si la lectura de la matriz no coincide con los pares propuestos, se pueden reemplazar mediante `pares_eacf` en el archivo de decisiones. De este modo la inspección de EACF tiene un efecto real sobre la cantidad y la composición de los modelos estimados.
 
-**Diagnóstico de residuos del modelo con intervención:**
+## Comparación de candidatos y diagnóstico de los dos finalistas
+
+Los criterios AIC y BIC se calculan mediante CSS sobre la misma muestra efectiva para todos los candidatos, siguiendo la comparación de la clase 20. El número de parámetros cuenta los coeficientes dinámicos, los regresores comunes y, cuando la intervención es gradual, el parámetro de decaimiento delta perfilado. Después, solo el modelo con menor BIC y el modelo con menor AIC se reestiman por máxima verosimilitud exacta. Por tanto, la búsqueda no reestima 96 modelos por ML ni vuelve a ejecutarse dentro del detector de atípicos.
 
 ```{r}
-#| fig-height: 6
-checkresiduals(modelo_int)
+knitr::kable(head(tabla_bic, 12), digits = 3,
+             caption = "Modelos admitidos por EACF ordenados por BIC CSS en muestra común.")
+knitr::kable(tabla_finalistas, digits = 3,
+             caption = "Finalistas: mejor modelo por BIC y mejor modelo por AIC, reestimados por ML.")
+knitr::kable(resumen_finalistas, digits = 4,
+             caption = "Comparación diagnóstica de los finalistas en los cuatro bloques de validación.")
+knitr::kable(tabla_raices_finalistas, digits = 5,
+             caption = "Raíces AR y MA de los modelos finalistas; los módulos deben superar uno.")
+knitr::kable(tabla_parametros_finalistas, digits = 4,
+             caption = "Estimaciones, errores estándar y significancia de los coeficientes de cada finalista.")
+knitr::kable(tabla_acf_finalistas, digits = 4,
+             caption = "ACF y PACF de los residuos de cada finalista, hasta tres periodos estacionales.")
+knitr::kable(tabla_ljung_finalistas, digits = 4,
+             caption = "Pruebas Ljung--Box en los múltiplos semanales admisibles; se omiten los rezagos no mayores que los grados de libertad consumidos por ARMA.")
+knitr::kable(tabla_normalidad_finalistas, digits = 4,
+             caption = "Asimetría, curtosis y Jarque--Bera de los residuos de cada finalista.")
 ```
 
-Los residuos son pequeños y sin tendencia, sus autocorrelaciones son bajas (todas menores a 0.11 en valor absoluto) y su distribución es aproximadamente normal. Con más de 2.400 observaciones, la prueba de Ljung-Box es muy exigente y rechaza el ruido blanco por correlaciones pequeñas, así que este modelo es adecuado para **estimar el efecto de la pandemia**, pero los órdenes ARIMA se afinan más adelante con lo que muestre el Paso 5.
+El mejor BIC corresponde a **`r modelo_por_bic`** y el mejor AIC a **`r modelo_por_aic`**. La diferencia entre el primer y segundo BIC CSS es `r fmt(brecha_bic, 3)` puntos. La tabla diagnóstica resume cuatro bloques de la clase 20: (1) raíces AR y MA —causalidad e invertibilidad—; (2) significancia de los coeficientes estimados; (3) ACF/PACF residual y Ljung--Box en los múltiplos semanales admisibles de 7, 14 y 21; y (4) asimetría, curtosis y Jarque--Bera. La significancia se reporta con el estadístico aproximado de cada coeficiente y se revisa junto con la parsimonia. La comprobación de sobreajuste se reserva como análisis complementario. La normalidad no es el único criterio: un modelo con residuos normales pero con autocorrelación remanente no satisface el objetivo de ruido blanco.
 
-**Serie ajustada (sin el efecto de la pandemia).** Se resta el efecto estimado a la serie transformada. Esta es la serie que se usa de aquí en adelante:
+La elección final **no se realiza automáticamente**. Después de revisar los cuatro bloques y los gráficos, el analista registra en `config/decisiones_analisis.R` el nombre exacto de uno de los finalistas. La fase intermedia queda almacenada, de manera que la segunda ejecución no repite EACF, CSS ni ML de los candidatos.
+
+## Detección final de atípicos y validación del modelo elegido
+
+Una vez elegido un único modelo, se ejecuta la detección final de Chen--Liu sobre la serie transformada completa, incorporando la intervención conocida y manteniendo fijo el orden SARIMA seleccionado. En esta etapa no se comparan modelos, no se llama a `auto.arima()` y no se busca un orden alternativo. El procedimiento identifica AO, IO, LS y TC, retira sus efectos, reestima ese mismo modelo y estima conjuntamente los efectos retenidos. La detección preliminar corrigió la identificación; esta detección final verifica los atípicos bajo el orden elegido.
 
 ```{r}
-efecto <- beta * decaimiento(delta)
-z <- y_bc - efecto          # serie transformada y ajustada por intervención
-z <- ts(as.numeric(z), frequency = 7)
+if (nrow(resultado$atipicos$tabla) > 0L) {
+  knitr::kable(resultado$atipicos$tabla, digits = 4,
+               caption = "Observaciones atípicas retenidas en la detección final del modelo elegido.")
+} else {
+  cat("La detección final no retuvo observaciones atípicas adicionales con el umbral especificado.")
+}
 ```
 
-```{r}
-#| fig-height: 6
-par(mfrow = c(2, 1))
-plot(fechas, y_bc, type = "l", xaxt = "n", col = "gray60",
-     ylim = c(0, max(y_bc)),
-     main = "Serie transformada vs. serie ajustada por intervención",
-     xlab = "Fecha", ylab = "Incidentes transformados")
-lines(fechas, z, col = "blue")
-eje_fechas()
-legend("bottomleft", legend = c("Transformada", "Ajustada (sin pandemia)"),
-       col = c("gray60", "blue"), lty = 1, bty = "n")
+El modelo elegido fue **`r resultado$modelo_final_nombre`**. La detección final retuvo `r nrow(resultado$atipicos$tabla)` observaciones atípicas y utilizó el método **`r resultado$atipicos$metodo_estimacion`**. El detalle de la ejecución queda registrado en `salidas/registro_deteccion_atipicos.log`. Las fechas deben cotejarse con la información original antes de asignar una interpretación sustantiva. Los parámetros que se muestran a continuación proceden del ajuste conjunto final.
 
-# Misma comparación en número de incidentes
-plot(fechas, conteo, type = "l", xaxt = "n", col = "gray60",
-     main = "Incidentes observados vs. incidentes sin efecto de la pandemia",
-     xlab = "Fecha", ylab = "Incidentes")
-lines(fechas, InvBoxCox(z, lambda), col = "blue")
-eje_fechas()
-par(mfrow = c(1, 1))
+```{r}
+knitr::kable(resultado$tabla_parametros, digits = 4,
+             caption = "Parámetros del modelo final después del ajuste conjunto de intervención y atípicos.")
+knitr::kable(resultado$diagnostico_final$resumen, digits = 4,
+             caption = "Resumen de los cuatro bloques de diagnóstico del modelo final.")
 ```
 
-La caída principal de 2020 desaparece de la serie ajustada. Todavía se ven algunas caídas puntuales (a mediados de 2020 y a comienzos de 2021) que podrían corresponder a nuevas restricciones; no se modelan en este trabajo.
+### Causalidad e invertibilidad
 
-# Paso 3. Diferenciar
-
-Se usa la serie ajustada `z`. Primero se verifica cuántas diferencias sugieren las pruebas (regular y estacional):
+Las raíces se calculan sobre los polinomios AR y MA del ajuste final. Para cumplir las condiciones de causalidad e invertibilidad, sus módulos deben ser mayores que uno.
 
 ```{r}
-data.frame(
-  prueba = c("KPSS", "ADF", "PP"),
-  diferencias_regulares = c(ndiffs(z, test = "kpss"),
-                            ndiffs(z, test = "adf"),
-                            ndiffs(z, test = "pp"))
-)
-
-data.frame(
-  prueba = c("seas", "ocsb"),
-  diferencias_estacionales = c(nsdiffs(z, test = "seas"),
-                               nsdiffs(z, test = "ocsb"))
-)
-```
-
-Las pruebas no coinciden en la diferencia regular (KPSS pide una; ADF y PP ninguna), por eso en el Paso 4 se revisa con ambas pruebas a la vez. En cuanto a la diferencia estacional, ninguna prueba la pide: el patrón semanal es estable y se puede modelar con términos autorregresivos estacionales sin diferenciar.
-
-Se aplica **una diferencia regular** (d = 1):
-
-```{r}
-z1 <- diff(z, differences = 1)
-```
-
-# Paso 4. Revisar la raíz unitaria
-
-Se usan dos pruebas con hipótesis contrarias:
-
--   **ADF (Dickey-Fuller aumentada):** $H_0$: hay raíz unitaria (no estacionaria). Se rechaza si el estadístico es **menor** que el valor crítico.
--   **KPSS:** $H_0$: la serie es estacionaria. Se rechaza si el estadístico es **mayor** que el valor crítico.
-
-La serie se considera estacionaria solo cuando **las dos pruebas coinciden** (ADF rechaza y KPSS no rechaza).
-
-```{r}
-prueba_raiz_unitaria <- function(x, nombre) {
-  x <- as.numeric(x)
-
-  adf  <- ur.df(x, type = "drift", selectlags = "AIC", lags = 21)
-  kpss <- ur.kpss(x, type = "mu")      # configuración por defecto (lags = "short")
-
-  adf_est  <- adf@teststat[1, "tau2"]
-  adf_crit <- adf@cval["tau2", "5pct"]
-  kpss_est  <- kpss@teststat
-  kpss_crit <- kpss@cval[1, "5pct"]
-
-  adf_ok  <- adf_est < adf_crit        # TRUE = rechaza raíz unitaria
-  kpss_ok <- kpss_est < kpss_crit      # TRUE = no rechaza estacionariedad
-
-  data.frame(
-    serie        = nombre,
-    ADF_estadistico  = round(adf_est, 2),
-    ADF_critico_5    = adf_crit,
-    ADF_resultado    = ifelse(adf_ok, "sin raíz unitaria", "raíz unitaria"),
-    KPSS_estadistico = round(kpss_est, 3),
-    KPSS_critico_5   = kpss_crit,
-    KPSS_resultado   = ifelse(kpss_ok, "estacionaria", "no estacionaria"),
-    estacionaria     = ifelse(adf_ok & kpss_ok, "SÍ", "NO")
+partes_raices <- list()
+if (length(raices$raices_AR)) {
+  partes_raices[[length(partes_raices) + 1L]] <- data.frame(
+    componente = "AR", raiz = raices$raices_AR, modulo = raices$modulos_AR
   )
 }
+if (length(raices$raices_MA)) {
+  partes_raices[[length(partes_raices) + 1L]] <- data.frame(
+    componente = "MA", raiz = raices$raices_MA, modulo = raices$modulos_MA
+  )
+}
+tabla_raices <- if (length(partes_raices)) do.call(rbind, partes_raices) else
+  data.frame(componente = character(), raiz = complex(), modulo = numeric())
+if (nrow(tabla_raices)) {
+  tabla_raices$raiz <- vapply(tabla_raices$raiz, function(z) {
+    sprintf("%.5f %+.5fi", Re(z), Im(z))
+  }, character(1))
+  knitr::kable(tabla_raices, digits = 5,
+               caption = "Raíces AR y MA del ajuste final.")
+} else {
+  cat("El modelo no contiene términos AR o MA que generen raíces por reportar.")
+}
 ```
+
+El módulo mínimo AR es `r fmt(min_modulo_ar, 5)` y el mínimo MA es `r fmt(min_modulo_ma, 5)`. `r if (isTRUE(raices$estacionario) && isTRUE(raices$invertible)) "Las condiciones formales se cumplen; la distancia de las raíces al círculo unitario indica cuánta persistencia conserva el modelo." else "Al menos una condición formal no se cumple y la especificación requiere revisión."`
+
+### Autocorrelación residual y normalidad
+
+Ljung--Box se aplica en los rezagos 7, 14 y 21, que corresponden a uno, dos y tres ciclos semanales, descontando los parámetros ARMA. La interpretación se complementa con la ACF de residuos, su trayectoria temporal y los gráficos Q--Q e histograma.
 
 ```{r}
-resultados <- rbind(
-  prueba_raiz_unitaria(y_bc, "Transformada (sin ajustar)"),
-  prueba_raiz_unitaria(z,    "Ajustada, d = 0"),
-  prueba_raiz_unitaria(z1,   "Ajustada, d = 1")
-)
-resultados
+knitr::kable(resultado$ljung_box, digits = 4,
+             caption = "Pruebas de Ljung--Box para los rezagos semanales 7, 14 y 21.")
+knitr::kable(resultado$normalidad, digits = 4,
+             caption = "Asimetría, curtosis y contraste Jarque--Bera de los residuos finales.")
 ```
 
-**Lectura.**
-
--   En la serie transformada **sin ajustar por la pandemia**, el estadístico KPSS es muy alto (`r resultados$KPSS_estadistico[1]`): el cambio de nivel de 2020 hace que la serie parezca no estacionaria. Al quitar el efecto de la pandemia (serie ajustada) baja a `r resultados$KPSS_estadistico[2]`, lo que confirma que parte del problema era la intervención.
--   Con `d = 0` las pruebas **no coinciden** (ADF rechaza la raíz unitaria, pero KPSS rechaza la estacionariedad): la serie no se puede declarar estacionaria.
--   Con `d = 1` **las dos pruebas coinciden**: ADF rechaza la raíz unitaria y KPSS no rechaza la estacionariedad. La serie ya es estacionaria.
+Los valores p de Ljung--Box son `r paste(vapply(ljung_p, fmt, character(1), digits = 4), collapse = ", ")` para los rezagos `r paste(rezagos_ljung, collapse = ", ")`, que son los múltiplos semanales admisibles después de descontar los parámetros ARMA. `r if (ljung_ok) "No se rechaza la ausencia de autocorrelación conjunta en los rezagos evaluados." else "Al menos uno de los contrastes detecta autocorrelación residual conjunta al nivel del 5 %, o no hubo rezagos admisibles para aplicar la prueba."` El valor p de Jarque--Bera es `r fmt(resultado$normalidad$valor_p[1], 4)`. Este último resultado se interpreta junto con la asimetría, la curtosis y el gráfico Q--Q; no sustituye la revisión de autocorrelación.
 
 ```{r}
-# KPSS con ventana larga (más rezagos) para revisar qué tan sensible es el resultado con d = 0
-kpss_largo <- ur.kpss(as.numeric(z), type = "mu", lags = "long")@teststat
+#| label: fig-diagnostico-residuos
+#| fig-cap: "Diagnóstico de residuos del modelo final: trayectoria, ACF, gráfico Q--Q e histograma."
+#| fig-width: 10
+#| fig-height: 7
+residuos <- as.numeric(resultado$diagnostico_final$residuos)
+op <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+plot(residuos, type = "l", xlab = "Tiempo", ylab = "Residuo",
+     main = "Residuos del ajuste final")
+abline(h = 0, lty = 2, col = "gray40")
+forecast::Acf(residuos, lag.max = 4 * resultado$datos$frecuencia,
+              main = "ACF de residuos")
+qqnorm(residuos, main = "Gráfico Q--Q")
+qqline(residuos, col = "firebrick")
+hist(residuos, breaks = "FD", col = "gray80", border = "white",
+     main = "Distribución de residuos", xlab = "Residuo")
+par(op)
 ```
 
-KPSS depende del número de rezagos que se use. Con la ventana larga, el estadístico de la serie ajustada con `d = 0` baja a `r round(kpss_largo, 2)`, cerca del valor crítico (0.463), así que ese caso es un límite. Como ADF y KPSS no coinciden, y además `ndiffs` con KPSS pide una diferencia, se toma la decisión conservadora de diferenciar una vez. Es también lo que eligió `auto.arima` en el modelo de ruido con los datos pre-pandemia.
+### Comprobación de sobreajuste
 
-# Paso 5. Graficar la nueva serie, ACF y PACF
+La clase 20 plantea añadir un parámetro AR o MA en cada reloj, uno a la vez. Esta comprobación se conserva como diagnóstico complementario del modelo elegido; no abre otra búsqueda irrestricta de órdenes.
 
 ```{r}
-#| fig-height: 5
-plot(fechas[-1], z1, type = "l", xaxt = "n",
-     main = "Serie transformada, ajustada por intervención y diferenciada (d = 1)",
-     xlab = "Fecha", ylab = "Diferencia")
-eje_fechas()
-abline(h = 0, col = "gray50", lty = 2)
+knitr::kable(resultado$sobreajuste, digits = 4,
+             caption = "Comprobación de sobreajuste mediante la incorporación individual de términos adicionales.")
 ```
 
-```{r}
-#| fig-height: 4.5
-par(mfrow = c(1, 2))
-Acf(z1,  lag.max = 60, main = "ACF de la serie estacionaria")
-Pacf(z1, lag.max = 60, main = "PACF de la serie estacionaria")
-par(mfrow = c(1, 1))
-```
+# Conclusiones
 
-La serie fluctúa alrededor de cero con variabilidad estable y ya no se ve la caída de 2020.
+La serie diaria presenta un patrón semanal y un cambio marcado alrededor de la fecha candidata. La transformación seleccionada fue Box--Cox con \(\lambda=`r fmt(lambda, 3)`\). Después de la detección preliminar, la integración se fijó en \(d=`r resultado$d`\) y \(D=`r resultado$D`\), combinando ADF, HEGY y la lectura de ACF/PACF. La respuesta de intervención utilizada fue **`r resultado$intervencion$tipo_elegido`**.
 
--   **ACF:** hay un pico negativo grande en el rezago 1 (cerca de -0.4), que indica una componente de media móvil regular (MA). Después aparecen picos positivos en los rezagos 7, 14, 21, ... que casi no decaen: es el ciclo semanal, que se mantiene estable (por eso `nsdiffs` no pidió diferencia estacional).
--   **PACF:** valores negativos que decaen poco a poco en los primeros rezagos, un patrón típico de una componente MA.
+La EACF redujo el conjunto a `r resultado$candidatos$numero_candidatos` candidatos. Los dos finalistas fueron el modelo de menor BIC (**`r modelo_por_bic`**) y el de menor AIC (**`r modelo_por_aic`**); después de comparar raíces, significancia, autocorrelación y normalidad, el analista seleccionó **`r resultado$modelo_final_nombre`**. La detección final de atípicos y la comprobación de sobreajuste se aplicaron solo a ese orden SARIMA. Estos resultados describen la estructura temporal y el ajuste dentro de la muestra. No permiten concluir todavía que el modelo pronostique mejor que métodos de referencia ni cuantificar su error futuro. Para responder la pregunta predictiva se requiere completar la validación de origen móvil, la cobertura de intervalos, las pruebas de Diebold--Mariano y el análisis de sensibilidad exigidos para el trabajo final.
 
-Esto sugiere un modelo de la forma **SARIMA(0,1,q)(P,0,0)\[7\] con intervención**. Los órdenes exactos (q y P) se definen al estimar y comparar modelos; como punto de partida sirve el modelo de ruido identificado con los datos pre-pandemia en el Paso 2:
+# Reproducibilidad y declaración de uso de IA
 
-```{r}
-modelo_pre
-```
+El análisis se ejecuta desde la raíz del repositorio mediante `Rscript analisis/ejecutar_analisis.R`. Las funciones están organizadas en `R/`, los datos originales en `datos/`, las figuras en `figs/` y las tablas y objetos de resultados en `salidas/`. La caché se invalida cuando cambia la versión metodológica, el código, los datos o el entorno; después de actualizar las funciones se debe permitir que el análisis se recalcule.
+
+Se utilizó ChatGPT como apoyo en la revisión metodológica, la organización de funciones R y la redacción del documento. El grupo debe verificar los resultados, revisar las decisiones y poder explicar y modificar el código entregado. La declaración debe ajustarse al uso efectivo que cada integrante haya hecho de estas herramientas.
+
+# Referencias
