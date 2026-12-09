@@ -1,6 +1,0 @@
-"intervencion","forma","delta","parametros_adicionales","AICc"
-"Gradual temporal","Pulso filtrado",0.989935880810601,1,13084.4867203064
-"Abrupta permanente","Escalon",NA,0,13179.5078301276
-"Gradual permanente","Escalon filtrado",0.102030990046073,1,13182.02862254
-"Abrupta temporal","Pulso",NA,0,13307.5158914201
-"Ninguna","Sin regresor",NA,0,13313.1679472769

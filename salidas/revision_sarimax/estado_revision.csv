@@ -1,0 +1,2 @@
+"estado","n_candidatos","n_revisados","n_rechazados","n_pendientes","n_rondas","fecha_actualizacion","detalle"
+"candidatos_agotados",18,18,0,0,6,"2026-12-08 02:30:40.38698","Se agotaron todos los candidatos CSS válidos sin aprobar un SARIMAX."

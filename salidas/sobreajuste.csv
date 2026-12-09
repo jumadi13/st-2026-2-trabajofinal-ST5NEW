@@ -1,5 +1,0 @@
-"componente","parametro","estimacion","error_estandar","estadistico","valor_p"
-"AR regular","ar2",NA,NA,NA,NA
-"MA regular","ma3",0.0164627803942527,0.0220521884019631,0.746537263974544,0.455342929894117
-"AR estacional","sar3",NA,NA,NA,NA
-"MA estacional","sma2",-0.970133162291062,NA,NA,NA

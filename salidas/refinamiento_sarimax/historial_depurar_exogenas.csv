@@ -1,0 +1,9 @@
+"modelo","d","iteracion","n_exogenas_antes","exogenas_eliminadas","n_exogenas_despues","BIC_ML","AIC_ML","ljung_box_ok","ljung_box_p_minimo","raices_ok","jarque_bera_p"
+"SARIMAX(1,0,1)(0,0,1)[7]",0,1,15,"dias_previos_semana_santa;puente_viernes_previo;vispera_navidad;vispera_ano_nuevo",11,12547.9126746606,12431.9586339503,FALSE,0.039663047963498,TRUE,1.43512198218828e-17
+"SARIMAX(1,0,1)(0,0,1)[7]",0,2,11,"Ninguna",11,12520.171711907,12427.4084793387,FALSE,0.0387869255447973,TRUE,1.32767144554504e-17
+"SARIMAX(1,1,1)(0,0,1)[7]",1,1,15,"dias_previos_semana_santa;puente_viernes_previo;vispera_navidad;vispera_ano_nuevo",11,12553.4700636475,12443.3215294501,TRUE,0.0712624823709213,TRUE,9.05264014337551e-17
+"SARIMAX(1,1,1)(0,0,1)[7]",1,2,11,"Ninguna",11,12525.9803487121,12439.0209796089,TRUE,0.0669763688342234,TRUE,8.61037746865062e-17
+"SARIMAX(1,0,1)(1,0,0)[7]",0,1,15,"dias_previos_semana_santa;puente_viernes_previo;vispera_navidad;vispera_ano_nuevo",11,12547.7180177777,12431.7639770673,FALSE,0.0401812106410526,TRUE,1.5313065813958e-17
+"SARIMAX(1,0,1)(1,0,0)[7]",0,2,11,"Ninguna",11,12520.0039995946,12427.2407670263,FALSE,0.0392237920340525,TRUE,1.39890495476234e-17
+"SARIMAX(1,1,1)(1,0,0)[7]",1,1,15,"dias_previos_semana_santa;puente_viernes_previo;vispera_navidad;vispera_ano_nuevo",11,12553.4526105243,12443.3040763269,TRUE,0.0708354999829671,TRUE,9.83300329572256e-17
+"SARIMAX(1,1,1)(1,0,0)[7]",1,2,11,"Ninguna",11,12525.9820459746,12439.0226768714,TRUE,0.0665439185569365,TRUE,9.41813515227589e-17

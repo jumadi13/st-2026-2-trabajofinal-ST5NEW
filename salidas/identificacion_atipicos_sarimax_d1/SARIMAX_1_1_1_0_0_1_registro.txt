@@ -1,0 +1,46 @@
+REGISTRO RESUMIDO DE IDENTIFICACION CHEN-LIU
+Modelo: SARIMAX(1,1,1)(0,0,1)[7]
+Ejecucion: 2026-12-08 15:32 (hora local registrada por R)
+Paquete: tsoutliers 0.6.10
+Serie: 2435 observaciones; 2015-01-01 a 2021-08-31
+Box-Cox: lambda=0.68 (fijado; no reestimado)
+Periodo estacional: 7; orden ARIMA fijo; no se ejecuta auto.arima.
+Regresores de calendario incluidos (11): dia_lunes, dia_martes, dia_miercoles, dia_jueves, dia_viernes, dia_sabado, festivo_fijo, festivo_ley_emiliani, jueves_santo, viernes_santo, retorno_martes_posterior_festivo
+Preflight: rango niveles 11/11; rango tras d=1 11/11; condicion escalada d=1=4.85930.
+Chen-Liu: tipos AO, IO, LS, TC; cval=3.5; delta TC=0.7; maxit=1; maxit.iloop=4; maxit.oloop=4.
+Candidatos localizados: 35; retenidos QR: 35; descartados QR: 0.
+Efectos finales tras estimacion conjunta: 23; minimo |t|=3.520196; todos cumplen |t|>=3.5.
+Tiempo de ejecucion reportado por R: 57.53 segundos.
+
+EFECTOS RETENIDOS (escala Box-Cox transformada)
+Fecha       | Tipo | Efecto       | Error estandar | t
+------------|------|--------------|----------------|--------------
+2015-01-13 | IO | efecto= 10.697022 | EE=2.896485 | t= 3.693104
+2015-08-18 | AO | efecto= 10.030288 | EE=2.770822 | t= 3.619969
+2016-02-11 | AO | efecto= 10.923871 | EE=2.755773 | t= 3.963996
+2016-03-22 | LS | efecto=-5.328471 | EE=1.494656 | t=-3.565014
+2016-12-16 | TC | efecto= 8.707640 | EE=2.309284 | t= 3.770710
+2017-01-01 | AO | efecto= 10.842035 | EE=2.789400 | t= 3.886870
+2017-01-13 | LS | efecto= 5.446501 | EE=1.477590 | t= 3.686069
+2017-08-04 | AO | efecto= 12.459181 | EE=2.754626 | t= 4.523002
+2018-10-30 | TC | efecto= 10.022024 | EE=2.309561 | t= 4.339362
+2019-05-08 | TC | efecto= 8.582736 | EE=2.307466 | t= 3.719550
+2019-08-16 | AO | efecto= 10.913027 | EE=2.755439 | t= 3.960540
+2019-09-06 | AO | efecto= 11.130989 | EE=2.753024 | t= 4.043186
+2020-01-18 | LS | efecto= 5.698893 | EE=1.474251 | t= 3.865618
+2020-03-21 | LS | efecto=-15.168240 | EE=1.467487 | t=-10.336201
+2020-07-24 | TC | efecto=-9.129524 | EE=2.345618 | t=-3.892161
+2020-07-27 | IO | efecto= 10.725249 | EE=2.876549 | t= 3.728512
+2020-12-25 | LS | efecto=-7.068772 | EE=1.476323 | t=-4.788093
+2021-01-09 | TC | efecto=-8.628567 | EE=2.380530 | t=-3.624641
+2021-01-12 | LS | efecto= 7.565884 | EE=1.567260 | t= 4.827460
+2021-01-16 | TC | efecto=-8.587090 | EE=2.439378 | t=-3.520196
+2021-02-09 | AO | efecto= 12.359728 | EE=2.755517 | t= 4.485448
+2021-02-18 | IO | efecto= 10.517885 | EE=2.872166 | t= 3.662004
+2021-05-10 | LS | efecto= 5.406022 | EE=1.462996 | t= 3.695173
+
+SERIE AJUSTADA
+La serie ajustada provisional tiene 2435 observaciones, con fechas 2015-01-01 a 2021-08-31. La identidad serie_ajustada = serie_boxcox_original - efecto_atipicos se verifico numericamente (error maximo < 1.1e-13).
+
+Interpretacion: el estado OK confirma ejecucion, no atribucion causal. Los efectos son provisionales hasta la revision contextual documentada.
+El registro extenso original se conserva en historico_registros_extensos_20261208_153211/.
