@@ -170,7 +170,7 @@ pronosticar_sarimax_candidato_origen <- function(spec, conteos, fechas,
                                                   indices_train, indices_future,
                                                   xreg_calendario,
                                                   fecha_intervencion,
-                                                  lambda = 0.68,
+                                                  lambda,
                                                   umbral_atipicos = 3.5,
                                                   delta_TC = 0.7,
                                                   maxit_atipicos = 1L,
@@ -308,7 +308,7 @@ pronosticar_sarimax_candidato_origen <- function(spec, conteos, fechas,
 }
 
 pronosticar_referentes_cuatro_origen <- function(conteos_train, horizonte,
-                                                  lambda = 0.68,
+                                                  lambda,
                                                   periodo = 7L) {
   y <- as.numeric(conteos_train)
   if (any(!is.finite(y)) || any(y <= 0)) {
@@ -394,6 +394,27 @@ procesar_origen_validacion_cuatro <- function(i, ctx) {
   if (length(train_y) < ctx$minimo_entrenamiento || length(train_y) <= s) {
     stop("Entrenamiento demasiado corto en el origen ", as.character(origen$fecha_origen), ".")
   }
+
+  # El perfil Box-Cox se estima de nuevo en cada origen y solo con su
+  # entrenamiento. perfil_lambda aplica la regla de referencia anterior
+  # a la intervención, pero nunca puede acceder a fechas futuras del origen.
+  fechas_train <- ctx$fechas[indices_train]
+  perfil_boxcox <- perfil_lambda(
+    serie = stats::ts(train_y, frequency = s),
+    fechas = fechas_train,
+    fecha_intervencion = ctx$fecha_intervencion,
+    periodo = s,
+    p_aux = ctx$boxcox_p_aux,
+    p_sens = ctx$boxcox_p_sens,
+    lambda_limites = ctx$boxcox_lambda_limites,
+    paso_lambda = ctx$boxcox_paso_lambda
+  )
+  lambda_train <- as.numeric(perfil_boxcox$lambda_usado)
+  if (length(lambda_train) != 1L || !is.finite(lambda_train)) {
+    stop("No se obtuvo un lambda Box-Cox valido en el origen ",
+         as.character(origen$fecha_origen), ".")
+  }
+
   escala_mase <- mean(abs(train_y[(s + 1L):length(train_y)] -
                             train_y[seq_len(length(train_y) - s)]))
   if (!is.finite(escala_mase) || escala_mase <= 0) {
@@ -412,7 +433,7 @@ procesar_origen_validacion_cuatro <- function(i, ctx) {
         indices_future = indices_future,
         xreg_calendario = ctx$xreg_calendario,
         fecha_intervencion = ctx$fecha_intervencion,
-        lambda = ctx$lambda,
+        lambda = lambda_train,
         umbral_atipicos = ctx$umbral_atipicos,
         delta_TC = ctx$delta_TC,
         maxit_atipicos = ctx$maxit_atipicos,
@@ -457,7 +478,7 @@ procesar_origen_validacion_cuatro <- function(i, ctx) {
 
   referentes <- tryCatch(
     pronosticar_referentes_cuatro_origen(train_y, ctx$horizonte,
-                                         lambda = ctx$lambda, periodo = s),
+                                         lambda = lambda_train, periodo = s),
     error = function(e) e
   )
   if (inherits(referentes, "error")) {
@@ -483,9 +504,12 @@ procesar_origen_validacion_cuatro <- function(i, ctx) {
       )
     }
   }
+  pronosticos_origen <- do.call(rbind, filas)
+  pronosticos_origen$lambda <- lambda_train
+
   list(
     indice = i,
-    pronosticos = do.call(rbind, filas),
+    pronosticos = pronosticos_origen,
     eventos_entrenamiento = if (length(eventos)) do.call(rbind, eventos) else data.frame()
   )
 }
@@ -574,6 +598,8 @@ backtest_ventana_cuatro <- function(ctx, checkpoint_dir, firma, n_workers = 2L) 
         "revertir_forecast_boxcox_cuatro",
         "pronosticar_referentes_cuatro_origen",
         "filas_pronostico_cuatro",
+        "perfil_lambda",
+        "boxcox_perfil_ar",
         "ajustar_tso_rango_completo"
       )
       faltan_funciones <- funciones[!vapply(funciones, function(nm) {

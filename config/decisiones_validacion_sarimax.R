@@ -4,7 +4,13 @@
 # -----------------------------------------------------------------------------
 
 decisiones_validacion_sarimax <- list(
-  lambda_boxcox = 0.68,
+  # Perfil Box-Cox: se recalcula en cada origen usando solo su entrenamiento.
+  boxcox_perfil = list(
+    p_aux = 4L,
+    p_sens = 4L,
+    lambda_limites = c(-1, 2),
+    paso_lambda = 0.10
+  ),
   periodo = 7L,
   fecha_intervencion = as.Date("2020-03-21"),
 

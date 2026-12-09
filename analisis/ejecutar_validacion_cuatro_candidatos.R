@@ -95,9 +95,16 @@ if (length(n_workers_config) != 1L || is.na(n_workers_config) || n_workers_confi
   stop("El numero de workers debe ser un entero positivo.", call. = FALSE)
 }
 
-# Fijar lambda, los modelos y los regresores desde la configuracion versionada.
-lambda <- as.numeric(decisiones_validacion$lambda_boxcox)
+# Cargar el protocolo Box-Cox, los modelos y los regresores.
 periodo <- as.integer(decisiones_validacion$periodo)
+boxcox_perfil <- decisiones_validacion$boxcox_perfil
+if (!is.list(boxcox_perfil)) {
+  stop("La configuracion debe definir boxcox_perfil para estimar lambda por origen.")
+}
+boxcox_p_aux <- as.integer(boxcox_perfil$p_aux)
+boxcox_p_sens <- as.integer(boxcox_perfil$p_sens)
+boxcox_lambda_limites <- as.numeric(boxcox_perfil$lambda_limites)
+boxcox_paso_lambda <- as.numeric(boxcox_perfil$paso_lambda)
 fecha_intervencion <- as.Date(decisiones_validacion$fecha_intervencion)
 exogenas <- as.character(decisiones_validacion$exogenas)
 modelos_sarimax <- especificaciones_sarimax_validacion()
@@ -172,10 +179,14 @@ minimo_entrenamiento <- as.integer(decisiones_validacion$minimo_entrenamiento)
 ventana_deslizante <- as.integer(decisiones_validacion$ventana_deslizante)
 n_workers <- n_workers_config
 fecha_inicio_bloque_pre <- as.Date(decisiones_validacion$fecha_inicio_bloque_pre)
-if (anyNA(c(lambda, periodo, fecha_intervencion, horizonte,
+if (anyNA(c(periodo, fecha_intervencion, horizonte,
             origenes_por_bloque, minimo_entrenamiento, ventana_deslizante,
-            n_workers, fecha_inicio_bloque_pre)) ||
-    lambda != 0.68 || periodo != 7L || horizonte < 1L ||
+            n_workers, fecha_inicio_bloque_pre, boxcox_p_aux, boxcox_p_sens,
+            boxcox_lambda_limites, boxcox_paso_lambda)) ||
+    length(boxcox_lambda_limites) != 2L ||
+    boxcox_lambda_limites[1] >= boxcox_lambda_limites[2] ||
+    boxcox_paso_lambda <= 0 || boxcox_p_aux < 1L || boxcox_p_sens < 1L ||
+    periodo != 7L || horizonte < 1L ||
     origenes_por_bloque != 25L || minimo_entrenamiento < 730L ||
     ventana_deslizante < minimo_entrenamiento || n_workers < 1L) {
   stop("La configuracion de validacion contiene parametros no admitidos por el protocolo.",
@@ -187,7 +198,11 @@ origenes <- crear_origenes_validacion_cuatro(
 )
 
 configuracion <- list(
-  lambda_boxcox = lambda,
+  boxcox = "Perfil Box-Cox estimado exclusivamente con el entrenamiento de cada origen",
+  boxcox_p_aux = boxcox_p_aux,
+  boxcox_p_sens = boxcox_p_sens,
+  boxcox_lambda_limites = boxcox_lambda_limites,
+  boxcox_paso_lambda = boxcox_paso_lambda,
   periodo = periodo,
   fecha_inicio_bloque_prepandemia = as.character(fecha_inicio_bloque_pre),
   fecha_intervencion_LS = as.character(fecha_intervencion),
@@ -299,7 +314,10 @@ for (ventana in c("expansiva", "deslizante")) {
     origenes = origenes, horizonte = horizonte, ventana = ventana,
     longitud_ventana = ventana_deslizante, minimo_entrenamiento = minimo_entrenamiento,
     modelos_sarimax = modelos_sarimax, fecha_intervencion = fecha_intervencion,
-    lambda = lambda, periodo = periodo,
+    periodo = periodo,
+    boxcox_p_aux = boxcox_p_aux, boxcox_p_sens = boxcox_p_sens,
+    boxcox_lambda_limites = boxcox_lambda_limites,
+    boxcox_paso_lambda = boxcox_paso_lambda,
     umbral_atipicos = umbral_atipicos, delta_TC = delta_TC,
     maxit_atipicos = maxit_atipicos, maxit_iloop = maxit_iloop,
     maxit_oloop = maxit_oloop
@@ -311,7 +329,6 @@ for (ventana in c("expansiva", "deslizante")) {
     firma = firma$firma,
     n_workers = n_workers
   )
-  resultado_ventana$pronosticos$lambda <- lambda
   conteos_modelo[[ventana]] <- resultado_ventana$pronosticos
   eventos_modelo[[ventana]] <- resultado_ventana$eventos_entrenamiento
   message("Ventana ", ventana, " finalizada en ",
@@ -322,6 +339,17 @@ pronosticos_expansiva <- conteos_modelo$expansiva
 pronosticos_deslizante <- conteos_modelo$deslizante
 eventos_expansiva <- eventos_modelo$expansiva
 eventos_deslizante <- eventos_modelo$deslizante
+
+# Tabla compacta para auditar el lambda estimado en cada origen y ventana.
+columnas_lambda <- c("id_origen", "bloque", "fecha_origen", "ventana", "lambda")
+lambda_por_origen <- unique(rbind(
+  pronosticos_expansiva[, columnas_lambda, drop = FALSE],
+  pronosticos_deslizante[, columnas_lambda, drop = FALSE]
+))
+lambda_por_origen <- lambda_por_origen[order(lambda_por_origen$ventana,
+                                               lambda_por_origen$id_origen), , drop = FALSE]
+escribir_tabla_cuatro(lambda_por_origen,
+  file.path(carpeta_salida, "lambda_por_origen.csv"))
 
 resumen_fallos_ventana <- function(pronosticos, nombre_ventana) {
   do.call(rbind, lapply(split(pronosticos, pronosticos$modelo), function(z) {
@@ -492,11 +520,12 @@ if (is.data.frame(eventos_deslizante) && nrow(eventos_deslizante)) {
 
 configuracion_ejecucion <- data.frame(
   elemento = c("Estado", "Firma", "Numero de origenes", "Horizonte", "Ventanas",
-               "Modelo de referencia", "Lambda fijo", "Fecha LS conocida",
+               "Modelo de referencia", "Estimacion Box-Cox", "Fecha LS conocida",
                "Regresores de calendario", "Deteccion Chen-Liu por origen",
                "Prediccion evaluada en", "Workers usados (solo ejecucion)"),
   valor = c(if (any(resumen_fallos$n_origenes_fallidos > 0L)) "Completada con origenes excluidos por fallos" else "Completada sin fallos", firma$id, nrow(origenes), horizonte, "Expansiva y deslizante (730 días)",
-            "ETS automatico y naive estacional", lambda, as.character(fecha_intervencion),
+            "ETS automatico y naive estacional",
+            "Lambda estimado por origen con su entrenamiento", as.character(fecha_intervencion),
             paste(exogenas, collapse = "; "), "Si; exclusivamente con el entrenamiento de cada origen",
             "Conteos diarios originales", n_workers),
   stringsAsFactors = FALSE

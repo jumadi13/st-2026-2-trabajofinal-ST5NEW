@@ -1,6 +1,6 @@
 # Análisis de la serie diaria de incidentes viales de motocicleta
 
-Repositorio de análisis de la serie diaria de incidentes viales de motocicleta, con identificación SARIMA, estimación SARIMAX con calendario colombiano y validación predictiva fuera de muestra. La etapa 6 se ejecutó localmente con 75 orígenes, horizonte de 14 días, dos ventanas y cuatro candidatos; las salidas y una lectura de resultados están incorporadas en el informe Quarto. La validación es numéricamente completa, pero mantiene abierta la justificación o reestimación por origen de `lambda = 0.68`.
+Repositorio de análisis de la serie diaria de incidentes viales de motocicleta, con identificación SARIMA, estimación SARIMAX con calendario colombiano y validación predictiva fuera de muestra. La etapa 6 compara cuatro candidatos mediante 75 orígenes, horizonte de 14 días y dos ventanas. En cada origen, Box–Cox se estima exclusivamente con su entrenamiento; el mismo lambda se aplica a los dos SARIMAX y a ETS.
 
 ## Estructura
 
@@ -44,7 +44,7 @@ Fuente normativa para el calendario: [Ley 51 de 1983, Gestor Normativo de Funci�
 
 ### Transformación e integración
 
-Se conserva el procedimiento existente de Box–Cox. La decisión de diferenciación regular queda fijada en `d = 0`, según la decisión metodológica acordada. El procedimiento y la regla de selección de Box–Cox se mantienen sin cambios; el parámetro fijado para el trabajo posterior es `lambda = 0.68`. Para la estacionalidad semanal se estudian dos ramas independientes:
+Se conserva el procedimiento existente de Box–Cox para el análisis de muestra completa. En la validación rolling-origin, el parámetro se estima de nuevo en cada origen usando exclusivamente su entrenamiento. La decisión de diferenciación regular queda fijada en `d = 0`, según la decisión metodológica acordada. Para la estacionalidad semanal se estudian dos ramas independientes:
 
 - `D = 0`: sin diferencia estacional.
 - `D = 1`: una diferencia estacional de periodo siete.

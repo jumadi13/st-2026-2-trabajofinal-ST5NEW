@@ -928,7 +928,7 @@ if (file.exists(archivo_refinamiento_sarimax)) {
 
 ## Etapa 6. Validación predictiva de cuatro candidatos
 
-La evaluación compara los dos SARIMAX co-finalistas con dos referencias univariadas: ETS automático e ingenuo estacional semanal. Se mantienen fijos los órdenes SARIMAX, las once variables de calendario y la transformación Box--Cox con \(\lambda=0.68\). La etapa evalúa las especificaciones elegidas previamente; no vuelve a buscar órdenes ni a seleccionar regresores.
+La evaluación compara los dos SARIMAX co-finalistas con dos referencias univariadas: ETS automático e ingenuo estacional semanal. Se mantienen fijos los órdenes SARIMAX y las once variables de calendario. En cada origen, el perfil Box--Cox se estima exclusivamente con las observaciones anteriores a la intervención que están disponibles dentro de su entrenamiento; el valor seleccionado se comparte entre los dos SARIMAX y ETS, y se utiliza también para invertir medias e intervalos. El ingenuo estacional trabaja directamente con los conteos originales. La etapa evalúa las especificaciones elegidas previamente; no vuelve a buscar órdenes ni a seleccionar regresores.
 
 Se utilizan 75 orígenes, organizados en tres bloques de 25, con horizonte de 14 días y mínimo de 730 observaciones de entrenamiento. Cada origen se calcula con ventana expansiva y con ventana deslizante de 730 días. En cada SARIMAX, Chen--Liu se ejecuta exclusivamente sobre el entrenamiento disponible y con orden fijo. La intervención LS del 21/03/2020, asociada al inicio de la Cuarentena por la Vida en Medellín y Antioquia, se incluye solo cuando esa fecha ya está dentro del entrenamiento. En orígenes anteriores no se anticipa el evento.
 
@@ -955,6 +955,7 @@ archivo_sensibilidad <- file.path(carpeta_validacion, "sensibilidad_ventanas.csv
 archivo_fallos <- file.path(carpeta_validacion, "resumen_fallos_modelos_tso.csv")
 archivo_muestra <- file.path(carpeta_validacion, "muestras_comunes.csv")
 archivo_config_validacion <- file.path(carpeta_validacion, "resumen_ejecucion.csv")
+archivo_lambda_origen <- file.path(carpeta_validacion, "lambda_por_origen.csv")
 archivo_resultado_validacion <- file.path(carpeta_validacion, "resultado_validacion.rds")
 archivo_firma_validacion <- file.path(carpeta_validacion, "firma_validacion.rds")
 
@@ -965,7 +966,7 @@ archivos_validacion_requeridos <- c(
   archivo_sin_2020_ambas, archivo_sin_2020_bloque_ambas, archivo_global_sin_2020,
   archivo_dm_sin_2020_deslizante, archivo_dm_sin_2020_ambas,
   archivo_sensibilidad, archivo_fallos, archivo_muestra, archivo_config_validacion,
-  archivo_resultado_validacion, archivo_firma_validacion
+  archivo_lambda_origen, archivo_resultado_validacion, archivo_firma_validacion
 )
 
 validacion_completa <- all(file.exists(archivos_validacion_requeridos))
@@ -998,6 +999,19 @@ if (validacion_completa) {
   fallos_validacion <- utils::read.csv(archivo_fallos, check.names = FALSE)
   muestra_validacion <- utils::read.csv(archivo_muestra, check.names = FALSE)
   configuracion_validacion <- utils::read.csv(archivo_config_validacion, check.names = FALSE)
+  lambda_por_origen_qmd <- utils::read.csv(archivo_lambda_origen, check.names = FALSE)
+  resumen_lambda_qmd <- do.call(rbind, lapply(
+    split(lambda_por_origen_qmd, lambda_por_origen_qmd$ventana),
+    function(z) data.frame(
+      ventana = as.character(z$ventana[1]),
+      origenes = length(unique(z$id_origen)),
+      lambda_minimo = min(z$lambda, na.rm = TRUE),
+      lambda_mediano = stats::median(z$lambda, na.rm = TRUE),
+      lambda_maximo = max(z$lambda, na.rm = TRUE),
+      valores_lambda = paste(sort(unique(z$lambda)), collapse = ", "),
+      stringsAsFactors = FALSE
+    )
+  ))
 
   knitr::kable(metricas_globales_validacion, digits = 4,
     caption = "Resumen global de la ventana expansiva, sobre instancias comunes a los cuatro candidatos.")
@@ -1081,6 +1095,8 @@ if (validacion_completa) {
   knitr::kable(fallos_validacion, digits = 0,
     caption = "Fallos por modelo y ventana; revisar junto con la muestra común.")
   knitr::kable(configuracion_validacion, caption = "Estado y configuración efectiva de la última ejecución de la etapa 6.")
+  knitr::kable(resumen_lambda_qmd, digits = 2,
+    caption = "Resumen de los valores Box--Cox registrados por origen y ventana.")
 } else {
   cat("La validación predictiva todavía no tiene una ejecución completa. Ejecute `source(\"analisis/ejecutar_validacion.R\")` desde la raíz del repositorio y vuelva a renderizar este informe.\n")
 }
@@ -1090,66 +1106,33 @@ Las salidas completas se conservan en `salidas/validacion_cuatro_candidatos_sari
 
 ### Lectura de la validación
 
-La ejecución local terminó sin fallos: se evaluaron 75 orígenes por ventana, 14 días por origen y cuatro candidatos. En cada ventana hubo 1.050 pronósticos por modelo (4.200 registros entre los cuatro métodos), sin orígenes fallidos ni pérdidas de comparabilidad. Las métricas globales se calculan sobre las mismas combinaciones origen–fecha objetivo–horizonte para los cuatro candidatos.
+La ejecución vigente finalizó sin fallos: se evaluaron 75 orígenes por ventana, 14 días por origen y cuatro candidatos. Cada modelo produjo 1.050 pronósticos por ventana; las comparaciones utilizan las 1.050 combinaciones origen–fecha objetivo–horizonte comunes. En total, se conservaron 4.200 registros por ventana.
 
-En la evaluación completa, los dos SARIMAX obtienen los menores errores globales. En ventana expansiva, sus MAE son 16.52 incidentes aproximadamente y sus RMSE son 22.65, frente a MAE 17.26 y RMSE 23.32 de ETS. En ventana deslizante, los MAE son 16.61–16.60 y los RMSE 22.87–22.81, frente a 17.42 y 23.80 de ETS. Las diferencias entre los dos SARIMAX son mínimas y no permiten elegir uno por precisión descriptiva global.
+El archivo `lambda_por_origen.csv` contiene los 150 valores utilizados, uno por origen y ventana. En esta ejecución, el valor seleccionado fue 0.7 en los 75 orígenes de la ventana expansiva y 0.5 en los 75 de la ventana deslizante. La coincidencia de los valores dentro de cada esquema refleja que el perfil seleccionó el mismo punto de la rejilla para esos entrenamientos; el cálculo se realiza en cada origen y el valor queda registrado para su auditoría.
 
-La curva de error por horizonte muestra que el error tiende a crecer conforme aumenta el horizonte. Los SARIMAX conservan una ventaja descriptiva en buena parte de los horizontes cortos e intermedios, mientras que ETS se aproxima en horizontes mayores. La comparación debe hacerse con las curvas y no solo con el promedio global: un promedio de 14 días puede ocultar que el orden relativo cambia según el horizonte.
+En la evaluación global, el SARIMAX con componente AR estacional obtiene el menor error puntual en ambos esquemas. Con ventana expansiva presenta MAE 16.57 y RMSE 22.70; el SARIMAX con componente MA estacional obtiene MAE 16.60 y RMSE 22.75. ETS alcanza MAE 17.37 y RMSE 23.41, mientras que el ingenuo estacional obtiene 19.99 y 26.45. Con ventana deslizante, el SARIMAX-AR presenta MAE 16.23 y RMSE 22.37; el SARIMAX-MA, 16.30 y 22.55; ETS, 17.14 y 23.54; y el ingenuo estacional, 19.99 y 26.45. La diferencia entre los dos SARIMAX es pequeña.
 
-```{r}
-#| label: fig-validacion-curvas-expansiva
-#| fig-cap: "MASE y RMSE por horizonte para la ventana expansiva."
-figs_exp <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
-  c("validacion_4_candidatos_MASE_expansiva.png", "validacion_4_candidatos_RMSE_expansiva.png"))
-if (all(file.exists(figs_exp))) knitr::include_graphics(figs_exp)
-```
+El resultado global debe leerse junto con los bloques temporales. En el bloque de transición de restricciones de 2020 los SARIMAX presentan errores menores que ETS: sus MAE agregados por bloque se sitúan aproximadamente entre 21.32 y 22.27, frente a 25.05–25.68 de ETS, según la ventana. En el bloque reciente de 2021 ETS obtiene menor error que ambos SARIMAX; en el bloque prepandemia las diferencias son reducidas y dependen de la ventana. Por tanto, la ventaja global de los SARIMAX está influida por su mejor desempeño relativo durante la transición de 2020 y no implica superioridad uniforme en todos los periodos.
 
-```{r}
-#| label: fig-validacion-curvas-deslizante
-#| fig-cap: "MASE y RMSE por horizonte para la ventana deslizante."
-figs_des <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
-  c("validacion_4_candidatos_MASE_deslizante.png", "validacion_4_candidatos_RMSE_deslizante.png"))
-if (all(file.exists(figs_des))) knitr::include_graphics(figs_des)
-```
+La sensibilidad que excluye los 25 orígenes del bloque de transición conserva 50 orígenes. En ese subconjunto ETS obtiene el menor error: con ventana expansiva alcanza MAE 13.21 y RMSE 15.80; con ventana deslizante, MAE 13.18 y RMSE 15.90. Los SARIMAX quedan alrededor de MAE 13.67–13.76 y RMSE 16.80–16.93. Esto confirma que el orden descriptivo depende del subperiodo analizado.
 
-La cobertura empírica está por debajo de los niveles nominales para los cuatro candidatos en la evaluación completa, y el problema es más marcado en los SARIMAX. Por ejemplo, sus coberturas globales expansivas son aproximadamente 59.6 % para el intervalo nominal del 80 % y 75.4 % para el nominal del 95 %. En consecuencia, sus intervalos gaussianos resultan demasiado estrechos para la variabilidad observada. ETS también presenta subcobertura, pero menos pronunciada. Esta brecha debe quedar como limitación y como una línea de mejora; el desempeño puntual no basta para declarar que los intervalos estén bien calibrados.
+Los contrastes DM-HLN incluyen 252 comparaciones por ventana en la evaluación completa. Hay 11 valores p sin ajustar inferiores a 0.05 en la ventana expansiva y 10 en la deslizante, pero ninguna comparación permanece significativa después del ajuste de Holm. Al excluir el bloque de 2020 se realizan 168 comparaciones por ventana; cinco valores p sin ajustar son inferiores a 0.05 en la ventana expansiva y cuatro en la deslizante, pero tampoco queda ninguna significativa tras Holm. No se obtiene evidencia estadística suficiente para declarar un ganador entre los candidatos; esto tampoco demuestra que sus desempeños sean idénticos.
 
-```{r}
-#| label: fig-validacion-cobertura-expansiva
-#| fig-cap: "Cobertura empírica por horizonte para intervalos nominales del 80 % y 95 %, ventana expansiva."
-figs_cov_exp <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
-  c("validacion_4_candidatos_cobertura80_expansiva.png", "validacion_4_candidatos_cobertura95_expansiva.png"))
-if (all(file.exists(figs_cov_exp))) knitr::include_graphics(figs_cov_exp)
-```
+La cobertura de los intervalos se mantiene por debajo de los niveles nominales. En la evaluación global, los SARIMAX cubren aproximadamente el 59–60 % de las observaciones con los intervalos nominales del 80 % y el 75–76 % con los del 95 %. ETS alcanza aproximadamente 66–71 % y 82–84 %, respectivamente; el ingenuo estacional, 74 % y 89 %. Los intervalos SARIMAX son más estrechos y muestran la mayor subcobertura, por lo que su calibración es una limitación importante incluso cuando sus errores puntuales son competitivos.
 
-```{r}
-#| label: fig-validacion-cobertura-deslizante
-#| fig-cap: "Cobertura empírica por horizonte para intervalos nominales del 80 % y 95 %, ventana deslizante."
-figs_cov_des <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
-  c("validacion_4_candidatos_cobertura80_deslizante.png", "validacion_4_candidatos_cobertura95_deslizante.png"))
-if (all(file.exists(figs_cov_des))) knitr::include_graphics(figs_cov_des)
-```
-
-Los contrastes DM-HLN utilizan pérdida cuadrática, corrección HAC/HLN y ajuste de Holm por ventana y bloque. En la evaluación completa se realizaron 252 comparaciones en cada esquema de ventana; 15 (expansiva) y 13 (deslizante) presentan valores p sin ajustar inferiores a 0.05, pero ninguna permanece significativa después de Holm. Por tanto, las diferencias observadas entre modelos no se distinguen del ruido muestral bajo este protocolo. Esto no prueba que los métodos sean iguales: cada comparación por bloque y horizonte dispone como máximo de 25 pares, por lo que la potencia es limitada.
-
-El análisis de sensibilidad excluyó los 25 orígenes del bloque de transición de restricciones de 2020 y conservó los otros 50 orígenes. En ambas ventanas, ETS pasa a obtener los menores errores globales: en expansiva presenta MAE 13.16 y RMSE 15.75; en deslizante, MAE 13.21 y RMSE 15.97. Los SARIMAX quedan ligeramente por detrás, con MAE cercanos a 13.73–13.87 y RMSE cercanos a 16.89–17.08. La conclusión descriptiva, por tanto, depende del subperiodo: los SARIMAX muestran una ventaja en la transición de 2020, mientras ETS es mejor al excluir ese bloque. Ninguna comparación DM-HLN sin ese bloque resulta significativa después de Holm (168 contrastes por ventana).
-
-Esta exclusión no se interpreta como eliminación de valores atípicos individuales. Es una sensibilidad por subperiodo, una de las dimensiones previstas en la guía. La segunda dimensión es el cambio de ventana expansiva a deslizante. No se realizó una sensibilidad adicional que suprima atípicos uno por uno.
+El sesgo medio es negativo para los cuatro candidatos, lo que indica sobrepredicción en promedio. En la evaluación global se sitúa aproximadamente entre -7.9 y -9.1 incidentes diarios; el sesgo es especialmente marcado en el bloque de transición de 2020. Esta característica debe considerarse al interpretar los pronósticos y al valorar la calibración de los intervalos.
 
 ### Conclusión de la validación
 
-Los resultados no respaldan la afirmación de que un SARIMAX sea universalmente superior. En la evaluación completa, los SARIMAX tienen menor error puntual global, pero ETS resulta mejor al excluir el bloque de transición de 2020. La prueba DM-HLN con ajuste de Holm no encuentra diferencias estadísticamente distinguibles entre los candidatos, y la cobertura de los intervalos SARIMAX está por debajo de los niveles nominales. En consecuencia, los dos SARIMAX se conservan como modelos comparables y competitivos, no como ganadores estadísticamente demostrados. La elección operativa debe depender de si se prioriza la precisión puntual durante el periodo de transición o el comportamiento en los dos subperiodos restantes, y debe acompañarse de una mejora en la calibración de intervalos.
-
-**Advertencia metodológica pendiente.** La validación utiliza el valor fijo $\lambda=0.68$ en todos los orígenes. La guía del trabajo establece que los parámetros dependientes de los datos, incluido Box--Cox, deben estimarse con el entrenamiento disponible en cada origen. Por ello, antes de presentar H5 como metodológicamente cerrado, el grupo debe decidir y documentar si $\lambda=0.68$ se fijó de manera genuinamente externa y previa al protocolo o si debe reestimarse dentro de cada origen y repetirse la validación. Los resultados aquí reportados son condicionales a ese valor fijo y no deben describirse como una validación libre de toda posible fuga de información.
-
+Los dos SARIMAX se mantienen como co-finalistas competitivos. El SARIMAX con componente AR estacional presenta los menores MAE y RMSE globales, aunque la diferencia frente al SARIMAX con componente MA estacional es pequeña y los contrastes DM-HLN con ajuste de Holm no distinguen estadísticamente los candidatos. La comparación por bloques muestra que la ventaja de los SARIMAX se concentra en el periodo de transición de 2020; al excluirlo, ETS obtiene los menores errores globales. Además, la cobertura de los intervalos SARIMAX es inferior a la nominal y requiere atención. La conclusión debe basarse conjuntamente en errores puntuales, estabilidad entre periodos, contrastes y calibración de intervalos.
 
 # Conclusiones y estado del proyecto
 
 La modelación conserva como co-finalistas `SARIMAX(1,1,1)(0,0,1)[7]` y `SARIMAX(1,1,1)(1,0,0)[7]`, ambos con `d=1`, `D=0`, periodo semanal 7, sin deriva y once regresores de calendario. La identificación Chen--Liu se documentó por candidato; los efectos no se fusionan y las series ajustadas no sustituyen la serie observada.
 
-La validación H5 se ejecutó con 75 orígenes, horizonte de 14 días, ventanas expansiva y deslizante, y cuatro candidatos (los dos SARIMAX, ETS y naive estacional). No se registraron orígenes fallidos y las comparaciones usan muestras comunes. Los SARIMAX obtienen menor error puntual global al incluir todos los bloques, pero ETS mejora al excluir el subperiodo de transición de 2020. Ninguna diferencia DM-HLN se mantiene significativa después de Holm, y la cobertura de los intervalos SARIMAX queda por debajo de los niveles nominales.
+La validación H5 se completó con 75 orígenes, horizonte de 14 días, ventanas expansiva y deslizante, y cuatro candidatos. No se registraron fallos y las métricas comparan muestras comunes. Los SARIMAX presentan menor error global al incluir todos los bloques; ETS obtiene menor error al excluir el bloque de transición de 2020. Ninguna comparación DM-HLN permanece significativa después de Holm y los intervalos SARIMAX presentan subcobertura.
 
-La conclusión es condicional: no hay evidencia estadística para declarar uno de los dos SARIMAX ganador ni para afirmar que superan de forma distinguible a los referentes. Además, queda por resolver la estimación del parámetro Box--Cox por origen, exigida por el criterio de no fuga de información de la guía. El render del documento lee resultados ya calculados y no ejecuta de nuevo los backtests.
+La evidencia favorece mantener ambos SARIMAX como modelos competitivos, sin declarar superioridad estadística de uno frente al otro ni frente a los referentes. El desempeño depende del periodo y debe valorarse junto con el sesgo y la calibración de los intervalos. El render del documento lee resultados ya calculados y no ejecuta de nuevo los backtests.
 
 # Reproducibilidad y declaración de uso de inteligencia artificial
 
