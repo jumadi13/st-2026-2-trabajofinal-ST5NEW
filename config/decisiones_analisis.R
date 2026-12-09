@@ -1,38 +1,43 @@
 # -----------------------------------------------------------------------------
-# DECISIONES DEL ANALISIS
-# Este archivo es el punto de intervencion del analista en el flujo.
-# Cambie los valores solo despues de revisar las tablas de la etapa anterior.
+# DECISIONES DEL ANALISIS RECONSTRUIDO (ETAPAS 0-3)
+# El analista conserva la decision final mediante el menu interactivo.
 # -----------------------------------------------------------------------------
 
 decisiones_analisis <- list(
-  # NULL: usar las esquinas no dominadas sugeridas por EACF.
-  # Para intervenir manualmente, use por ejemplo:
-  # pares_eacf = data.frame(p = c(0, 1), q = c(1, 1))
+  # La EACF usa primero el criterio estricto (ventana 4 x 6, maximo una X,
+  # hasta dos vertices). Si una rama no tiene vertices admisibles, se activa
+  # el respaldo: minimo numero de X en el triangulo, hasta dos pares; empates
+  # por menor p+q, luego p y q. Esos pares quedan etiquetados como respaldo,
+  # no como admisibles por el criterio estricto.
   pares_eacf = NULL,
+  pares_eacf_por_D = list(),
+  usar_respaldo_eacf = TRUE,
 
-  # NULL: conservar d y D sugeridos por ADF/HEGY y la lectura de ACF.
-  # Se pueden fijar solo despues de revisar salidas/integracion_final.csv.
-  d_final = NULL,
+  # La evidencia regular disponible respalda d=0; se mantiene fijado.
+  d_final = 0L,
+
+  # Se estiman SIEMPRE dos ramas independientes: D=0 y D=1.
+  # No fijar D_final en este archivo.
   D_final = NULL,
 
-  # NULL: decidir constante/deriva segun el paso 4 de la clase 20.
-  # TRUE/FALSE: imponer una decision manual, solo si d + D < 2.
+  # NULL: aplicar la regla estadistica documentada por separado para cada D.
+  # TRUE/FALSE: imponer manualmente la decision de componente deterministico.
   incluir_constante = NULL,
 
-  # NULL: elegir la respuesta de intervencion con menor AICc.
-  # Alternativas: "Ninguna", "Abrupta permanente", "Abrupta temporal",
-  #              "Gradual permanente", "Gradual temporal".
+  # Las intervenciones externas no se estiman en las etapas 0-3.
+  # Primero se documentara la fuente y se definiran las variables en la etapa SARIMAX.
   intervencion = NULL,
 
-  # PRIMERA EJECUCION: dejar NULL. Se calcularan los dos finalistas y sus
-  # cuatro bloques de diagnostico. Revise salidas/diagnostico_finalistas.csv.
-  # SEGUNDA EJECUCION: escriba aqui el nombre exacto del modelo que eligio,
-  # copiado de salidas/comparacion_modelos.csv, y vuelva a ejecutar.
-  # Ejemplo: modelo_final = "SARIMA(0,1,1)(0,1,1)[7]"
+  # Siempre NULL durante las etapas 0-3. El unico SARIMA se elige en el menu,
+  # y la decision se guarda en salidas/seleccion_sarima.rds.
   modelo_final = NULL,
 
-  # Parametros del procedimiento Chen-Liu. El orden ARIMA queda fijo en cada
-  # pasada; no se vuelve a seleccionar ni a explorar modelos durante tso().
+  # FALSE: omitir temporalmente Chen-Liu sin interpretar la omision como
+  # ausencia de atipicos. La serie y el modelo continúan sin ajustes automáticos.
+  # Cambiar a TRUE cuando se reactive y valide el detector.
+  ejecutar_tso = FALSE,
+
+  # Parametros del detector Chen-Liu; el orden ARIMA queda fijo.
   umbral_atipicos = 3.5,
   delta_TC = 0.7,
   maxit_atipicos = 1L,

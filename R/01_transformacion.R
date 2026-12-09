@@ -41,7 +41,7 @@ boxcox_perfil_ar <- function(x, lambda, periodo, p = 4L) {
   )
 }
 
-#' Estimar lambda con un perfil de verosimilitud en el periodo previo al evento
+#' Estimar lambda con un perfil de verosimilitud para la muestra de referencia
 #'
 #' Se compara H0: lambda = 1 frente a una transformacion libre. La decision usa
 #' el intervalo de compatibilidad al 95 %, la sensibilidad del perfil al orden
@@ -49,7 +49,7 @@ boxcox_perfil_ar <- function(x, lambda, periodo, p = 4L) {
 #'
 #' @param serie Serie positiva, numerica o ts.
 #' @param fechas Fechas alineadas con la serie.
-#' @param fecha_intervencion Fecha que separa la muestra previa.
+#' @param fecha_intervencion Fecha de referencia definida para la muestra del perfil.
 #' @param periodo Periodo estacional.
 #' @param p_aux Orden principal del AR auxiliar.
 #' @param p_sens Ordenes usados en el analisis de sensibilidad.
@@ -81,7 +81,7 @@ perfil_lambda <- function(serie,
 
   indice_pre <- which(fechas < fecha_intervencion)
   if (length(indice_pre) <= periodo + max(p_sens) + 20L) {
-    stop("La muestra anterior a la intervencion es demasiado corta para perfilar lambda.",
+    stop("La muestra definida para el perfil no tiene longitud suficiente.",
          call. = FALSE)
   }
   x_pre <- x[indice_pre]
@@ -199,7 +199,7 @@ perfil_lambda <- function(serie,
   }
 
   tabla_resumen <- data.frame(
-    muestra = "Antes de la intervencion",
+    muestra = "Muestra de referencia",
     n = length(x_pre),
     p_auxiliar = p_aux,
     n_efectivo = principal$nstar,

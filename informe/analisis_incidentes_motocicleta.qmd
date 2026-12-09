@@ -1,0 +1,1164 @@
+---
+title: "Análisis de la serie diaria de incidentes viales de motocicleta"
+subtitle: "Modelación, intervención y evaluación predictiva"
+author:
+  - "Angie Melissa Montoya Urrego"
+  - "Sofía Valentina Lopez Ramirez"
+  - "Juan Manuel Diaz Larrea"
+date: today
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    number-sections: false
+    code-fold: show
+    code-summary: "Código"
+    code-tools: false
+    fig-align: center
+    df-print: kable
+    theme: cosmo
+crossref:
+  fig-title: "Figura"
+bibliography: Referencias.bib
+params:
+  fecha_corte: null
+  fecha_intervencion: "2020-03-21"
+  recalcular: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Introducción
+
+Este análisis parte de los registros de incidentes viales de motocicleta para construir una serie diaria y estudiar cómo cambia su comportamiento a lo largo del tiempo. Además del patrón asociado a los días de la semana, se estudia el cambio alrededor del 21 de marzo de 2020, fecha correspondiente al primer día calendario completo de la Cuarentena por la Vida en Medellín y Antioquia. En los SARIMAX se representa como un cambio de nivel (LS); la coincidencia histórica contextualiza la intervención, pero el ajuste estadístico no demuestra por sí solo causalidad exclusiva.
+
+El recorrido incluye la preparación de los datos, la transformación de la serie, la identificación de modelos SARIMA de referencia y la transición a especificaciones SARIMAX con regresores del calendario colombiano. Las etapas 4 y 5 identifican, estiman y diagnostican los dos candidatos SARIMAX que se conservaron. La etapa 6 prepara su comparación fuera de muestra con ETS automático e ingenuo estacional, mediante orígenes temporales móviles y métricas calculadas sobre los conteos observados originales. El backtest se ejecuta con un script independiente; el render de este informe solo lee los resultados que ya existan.
+
+# Preparación y descripción de los datos
+
+La base utilizada es `datos/incidentes_viales_motos.xlsx`. Para obtener el conteo diario se conserva una sola observación por cada combinación de radicado y fecha del incidente; después se completa el calendario entre el primer y el último día disponible. La serie mantiene la frecuencia diaria. El periodo estacional se fija en siete porque el patrón que interesa estudiar es el de los días de la semana, no una agregación semanal de los registros.
+
+La función `leer_serie()` se encarga de depurar los registros, construir el calendario y devolver la serie en formato `ts`. También admite una fecha de corte mediante el parámetro `fecha_corte`; cuando no se especifica, utiliza toda la información disponible en el archivo.
+
+El análisis separa la identificación SARIMA de referencia, la estimación SARIMAX, el tratamiento de atípicos y la validación predictiva de cuatro candidatos. La revisión inicial SARIMA se conserva como antecedente metodológico; la comparación predictiva vigente no valida un SARIMA rechazado, sino los dos SARIMAX finalistas frente a ETS e ingenuo estacional. La selección de estos dos finalistas se mantiene condicionada a la validación conjunta, sin declarar un ganador entre ellos antes de comparar su capacidad predictiva.
+
+```{r}
+#| label: setup
+#| include: false
+
+# Localizar la raiz del repositorio para que el documento funcione desde
+# la carpeta del proyecto o desde informe/.
+candidatos_raiz <- c(".", "..", "../..")
+es_raiz <- vapply(candidatos_raiz, function(ruta) {
+  dir.exists(file.path(ruta, "R")) &&
+    file.exists(file.path(ruta, "datos", "incidentes_viales_motos.xlsx"))
+}, logical(1))
+if (!any(es_raiz)) {
+  stop("No se encontro la raiz del repositorio. Abra el proyecto completo y ejecute el QMD desde informe/.",
+       call. = FALSE)
+}
+raiz_proyecto <- normalizePath(
+  candidatos_raiz[which(es_raiz)[1]], winslash = "/", mustWork = TRUE
+)
+
+archivos_R <- sort(list.files(
+  file.path(raiz_proyecto, "R"), pattern = "\\.R$", full.names = TRUE
+))
+if (!length(archivos_R) ||
+    !all(c("07_flujo_analisis.R", "08_cache_resultados.R") %in% basename(archivos_R))) {
+  stop("Faltan funciones del flujo de analisis en R/.", call. = FALSE)
+}
+for (archivo_R in archivos_R) sys.source(archivo_R, envir = .GlobalEnv)
+sys.source(file.path(raiz_proyecto, "analisis", "funciones_validacion.R"),
+           envir = .GlobalEnv)
+
+fecha_corte <- if (is.null(params$fecha_corte) || identical(params$fecha_corte, "")) {
+  NULL
+} else as.Date(params$fecha_corte)
+fecha_intervencion <- as.Date(params$fecha_intervencion)
+archivo_datos <- file.path(raiz_proyecto, "datos", "incidentes_viales_motos.xlsx")
+
+# El informe distingue tres resultados: revisión pendiente, SARIMA aprobado
+# o revisión agotada sin aprobación. La decisión se registra en el menú interactivo.
+archivo_config <- file.path(raiz_proyecto, "config", "decisiones_analisis.R")
+if (!file.exists(archivo_config)) {
+  stop("Falta config/decisiones_analisis.R. Ejecute el flujo desde analisis/.",
+       call. = FALSE)
+}
+config_env <- new.env(parent = .GlobalEnv)
+sys.source(archivo_config, envir = config_env)
+decisiones_analisis <- config_env$decisiones_analisis
+
+resultado <- ejecutar_analisis(
+  archivo = archivo_datos,
+  fecha_corte = fecha_corte,
+  fecha_intervencion = fecha_intervencion,
+  frecuencia = 7,
+  decisiones = decisiones_analisis,
+  forzar = isTRUE(params$recalcular)
+)
+seleccion_pendiente <- identical(resultado$estado, "seleccion_pendiente")
+if (!seleccion_pendiente && !identical(resultado$estado, "finalizado")) {
+  stop("El analisis no alcanzo un estado reconocido. Revise las salidas y el registro.",
+       call. = FALSE)
+}
+
+# La revisión interactiva actual guarda su bitácora en esta ruta. Se conserva
+# una ruta heredada como alternativa para no romper informes antiguos.
+archivo_historial_revision <- file.path(
+  raiz_proyecto, "salidas", "revision_seleccion_sarima", "historial_seleccion.csv"
+)
+archivo_estado_revision <- file.path(
+  raiz_proyecto, "salidas", "revision_seleccion_sarima", "estado_revision.rds"
+)
+historial_revision_modelos <- if (file.exists(archivo_historial_revision)) {
+  tryCatch(
+    utils::read.csv(archivo_historial_revision, stringsAsFactors = FALSE,
+                    check.names = FALSE),
+    error = function(e) NULL
+  )
+} else if (file.exists(file.path(raiz_proyecto, "salidas", "historial_revision_modelos.csv"))) {
+  tryCatch(
+    utils::read.csv(file.path(raiz_proyecto, "salidas", "historial_revision_modelos.csv"),
+                    stringsAsFactors = FALSE, check.names = FALSE),
+    error = function(e) NULL
+  )
+} else {
+  NULL
+}
+estado_revision_sarima <- if (file.exists(archivo_estado_revision)) {
+  tryCatch(readRDS(archivo_estado_revision), error = function(e) NULL)
+} else {
+  NULL
+}
+
+# Las etapas 4-5 SARIMAX se leen de su propia caché. El informe no vuelve a
+# estimarlas automáticamente: el cálculo se ejecuta con analisis/ejecutar_sarimax.R.
+archivo_cache_sarimax <- file.path(raiz_proyecto, "salidas", "etapas_4_5_sarimax.rds")
+cache_sarimax <- if (file.exists(archivo_cache_sarimax)) {
+  tryCatch(readRDS(archivo_cache_sarimax), error = function(e) NULL)
+} else NULL
+resultado_sarimax <- if (is.list(cache_sarimax) &&
+                         is.list(cache_sarimax$resultado) &&
+                         identical(cache_sarimax$resultado$estado, "etapas_4_5_completadas")) {
+  cache_sarimax$resultado
+} else NULL
+archivo_seleccion_sarimax <- file.path(raiz_proyecto, "salidas", "seleccion_sarimax.rds")
+seleccion_sarimax <- if (file.exists(archivo_seleccion_sarimax)) {
+  tryCatch(readRDS(archivo_seleccion_sarimax), error = function(e) NULL)
+} else NULL
+
+fechas <- resultado$datos$fechas
+conteo <- resultado$datos$conteos
+lambda <- resultado$boxcox$lambda_usado
+modelo_base <- resultado$modelo_final
+modelo_diagnostico <- resultado$modelo_diagnostico
+modelo_elegido <- resultado$modelo_final_nombre
+
+fmt <- function(x, digits = 2) {
+  if (length(x) != 1L || is.na(x) || !is.finite(x)) return("no disponible")
+  formatC(x, format = "f", digits = digits, decimal.mark = ",")
+}
+
+# Comparación de candidatos: CSS se ordena dentro de cada rama D.
+tabla_candidatos_revision <- resultado$comparacion_modelos$tabla
+validos_bic <- tabla_candidatos_revision$ajuste_css_ok &
+  is.finite(tabla_candidatos_revision$AIC) &
+  is.finite(tabla_candidatos_revision$BIC)
+tabla_bic <- tabla_candidatos_revision[validos_bic, , drop = FALSE]
+tabla_bic <- tabla_bic[order(tabla_bic$D, tabla_bic$BIC, tabla_bic$AIC), , drop = FALSE]
+if (!nrow(tabla_bic)) stop("No hay modelos SARIMA validos para reportar.")
+
+# Ganadores por información: nunca se calcula un ranking conjunto entre D=0 y D=1.
+tabla_ganadores_por_D <- do.call(rbind, lapply(sort(unique(tabla_bic$D)), function(D_i) {
+  rama <- tabla_bic[tabla_bic$D == D_i, , drop = FALSE]
+  ganador_bic <- rama[which.min(rama$BIC), , drop = FALSE]
+  ganador_aic <- rama[which.min(rama$AIC), , drop = FALSE]
+  data.frame(
+    D = D_i,
+    ganador_BIC = as.character(ganador_bic$modelo),
+    BIC_minimo = ganador_bic$BIC,
+    ganador_AIC = as.character(ganador_aic$modelo),
+    AIC_minimo = ganador_aic$AIC,
+    criterios_coinciden = identical(as.character(ganador_bic$modelo),
+                                    as.character(ganador_aic$modelo)),
+    n_candidatos = nrow(rama),
+    stringsAsFactors = FALSE
+  )
+}))
+
+# Ranking de BIC dentro de D y cruce con el historial de la consola.
+ranking_bic_revision <- do.call(rbind, lapply(sort(unique(tabla_bic$D)), function(D_i) {
+  rama <- tabla_bic[tabla_bic$D == D_i, , drop = FALSE]
+  rama <- rama[order(rama$BIC, rama$AIC), , drop = FALSE]
+  data.frame(
+    modelo = as.character(rama$modelo),
+    posicion_BIC_en_D = seq_len(nrow(rama)),
+    total_candidatos_D = nrow(rama),
+    stringsAsFactors = FALSE
+  )
+}))
+if (is.null(historial_revision_modelos)) {
+  historial_revision_modelos <- data.frame()
+}
+historial_revision_completa <- historial_revision_modelos
+if (nrow(historial_revision_completa) > 0L &&
+    all(c("modelo", "decision", "ronda") %in% names(historial_revision_completa))) {
+  historial_revision_completa <- merge(
+    historial_revision_completa, ranking_bic_revision,
+    by = "modelo", all.x = TRUE, sort = FALSE
+  )
+  historial_revision_completa <- historial_revision_completa[
+    order(historial_revision_completa$ronda,
+          historial_revision_completa$D,
+          historial_revision_completa$posicion_BIC_en_D), , drop = FALSE
+  ]
+}
+
+modelos_validos_revision <- unique(as.character(tabla_bic$modelo))
+modelos_en_historial <- if (nrow(historial_revision_completa) &&
+                             "modelo" %in% names(historial_revision_completa)) {
+  unique(as.character(historial_revision_completa$modelo))
+} else character()
+historial_candidatos <- if (nrow(historial_revision_completa) &&
+                             "modelo" %in% names(historial_revision_completa)) {
+  historial_revision_completa[
+    historial_revision_completa$modelo %in% modelos_validos_revision, , drop = FALSE
+  ]
+} else data.frame()
+seleccion_agotada <- length(modelos_validos_revision) > 0L &&
+  all(modelos_validos_revision %in% modelos_en_historial) &&
+  nrow(historial_candidatos) > 0L &&
+  all(historial_candidatos$decision %in% c(
+    "Rechazado por el analista", "No evaluable",
+    "No aprobable: raices no admisibles"
+  ))
+todos_rechazados <- seleccion_agotada &&
+  all(historial_candidatos$decision == "Rechazado por el analista")
+
+# El marcador RDS facilita distinguir agotamiento de pausa; el historial también
+# permite reconocer la ejecución anterior a la incorporación de ese marcador.
+if (is.list(estado_revision_sarima) &&
+    identical(estado_revision_sarima$estado, "todos_rechazados") &&
+    length(estado_revision_sarima$modelos_candidatos) == length(modelos_validos_revision) &&
+    setequal(estado_revision_sarima$modelos_candidatos, modelos_validos_revision)) {
+  seleccion_agotada <- TRUE
+  todos_rechazados <- TRUE
+}
+
+n_modelos_revisados <- if (nrow(historial_candidatos)) {
+  length(unique(historial_candidatos$modelo))
+} else 0L
+n_rondas_revision <- if (nrow(historial_candidatos) && "ronda" %in% names(historial_candidatos)) {
+  length(unique(historial_candidatos$ronda))
+} else 0L
+n_ljung_fallido <- if (nrow(historial_candidatos) && "ljung_box_ok" %in% names(historial_candidatos)) {
+  sum(!as.logical(historial_candidatos$ljung_box_ok), na.rm = TRUE)
+} else 0L
+
+modelo_seleccionado <- resultado$modelo_final_nombre
+tabla_finalistas <- resultado$comparacion_modelos$finalistas
+resumen_finalistas <- resultado$resumen_finalistas
+
+# Detalle de los cuatro bloques de diagnostico de cada finalista.
+apilar_diagnostico <- function(campo) {
+  piezas <- lapply(names(resultado$diagnosticos_finalistas), function(nombre) {
+    tabla <- resultado$diagnosticos_finalistas[[nombre]][[campo]]
+    if (is.null(tabla) || !nrow(tabla)) return(NULL)
+    data.frame(modelo = nombre, tabla, check.names = FALSE,
+               stringsAsFactors = FALSE)
+  })
+  piezas <- Filter(Negate(is.null), piezas)
+  if (length(piezas)) do.call(rbind, piezas) else data.frame()
+}
+tabla_parametros_finalistas <- apilar_diagnostico("parametros")
+tabla_acf_finalistas <- apilar_diagnostico("acf_residuos")
+tabla_ljung_finalistas <- apilar_diagnostico("ljung_box")
+tabla_normalidad_finalistas <- apilar_diagnostico("normalidad")
+formatear_raices <- function(raices, modelo) {
+  piezas <- list()
+  if (length(raices$raices_AR)) {
+    piezas[[length(piezas) + 1L]] <- data.frame(
+      modelo = modelo, componente = "AR",
+      raiz = sprintf("%.5f %+.5fi", Re(raices$raices_AR), Im(raices$raices_AR)),
+      modulo = raices$modulos_AR, stringsAsFactors = FALSE
+    )
+  }
+  if (length(raices$raices_MA)) {
+    piezas[[length(piezas) + 1L]] <- data.frame(
+      modelo = modelo, componente = "MA",
+      raiz = sprintf("%.5f %+.5fi", Re(raices$raices_MA), Im(raices$raices_MA)),
+      modulo = raices$modulos_MA, stringsAsFactors = FALSE
+    )
+  }
+  if (length(piezas)) do.call(rbind, piezas) else data.frame()
+}
+piezas_raices_finalistas <- lapply(names(resultado$diagnosticos_finalistas), function(nombre) {
+  formatear_raices(resultado$diagnosticos_finalistas[[nombre]]$raices, nombre)
+})
+piezas_raices_finalistas <- Filter(function(x) nrow(x) > 0L, piezas_raices_finalistas)
+tabla_raices_finalistas <- if (length(piezas_raices_finalistas)) {
+  do.call(rbind, piezas_raices_finalistas)
+} else data.frame()
+
+# Comparacion de intervenciones y resumen de sus parametros.
+tabla_intervencion <- resultado$intervencion$tabla
+aicc_nula <- tabla_intervencion$AICc[tabla_intervencion$intervencion == "Ninguna"][1]
+aicc_elegida <- tabla_intervencion$AICc[
+  tabla_intervencion$intervencion == resultado$intervencion$tipo_elegido
+][1]
+delta_intervencion <- resultado$intervencion$delta
+vida_media_intervencion <- if (length(delta_intervencion) == 1L &&
+  is.finite(delta_intervencion) && delta_intervencion > 0 && delta_intervencion < 1) {
+  log(0.5) / log(delta_intervencion)
+} else NA_real_
+
+parametros <- resultado$tabla_parametros
+idx_beta <- which(parametros$parametro == "intervencion")
+beta_final <- if (length(idx_beta)) parametros$estimacion[idx_beta[1]] else NA_real_
+ee_beta_final <- if (length(idx_beta)) parametros$error_estandar[idx_beta[1]] else NA_real_
+
+rezagos_ljung <- resultado$ljung_box$rezago
+ljung_p <- resultado$ljung_box$valor_p
+ljung_ok <- length(ljung_p) > 0L && all(is.finite(ljung_p)) && all(ljung_p >= 0.05)
+raices <- resultado$raices
+min_modulo_ar <- if (length(raices$modulos_AR)) min(raices$modulos_AR) else NA_real_
+min_modulo_ma <- if (length(raices$modulos_MA)) min(raices$modulos_MA) else NA_real_
+
+nombres_dias <- c("domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado")
+dia_semana <- nombres_dias[as.POSIXlt(fechas)$wday + 1L]
+tabla_dias <- aggregate(conteo, by = list(dia = factor(dia_semana, levels = nombres_dias)), FUN = mean)
+names(tabla_dias)[2] <- "media_incidentes"
+
+idx_evento <- which(fechas == fecha_intervencion)
+if (length(idx_evento) == 1L) {
+  idx_contexto <- seq.int(max(1L, idx_evento - 4L), min(length(fechas), idx_evento + 3L))
+  tabla_contexto <- data.frame(fecha = fechas[idx_contexto], incidentes = conteo[idx_contexto])
+} else {
+  tabla_contexto <- data.frame(fecha = as.Date(character()), incidentes = integer())
+}
+```
+
+La serie final reúne **`r length(conteo)` días consecutivos**, desde el **`r format(min(fechas), "%d/%m/%Y")`** hasta el **`r format(max(fechas), "%d/%m/%Y")`**. La base contiene `r resultado$datos$n_original` filas y, tras retirar los registros repetidos, quedan `r resultado$datos$n_unicos` combinaciones únicas de radicado y fecha. En esta lectura no fue necesario excluir filas por falta de radicado o fecha.
+
+```{r}
+knitr::kable(resultado$datos$resumen,
+             col.names = c("Medida", "Valor"),
+             caption = "Resumen de la lectura, depuración y agregación diaria.")
+```
+
+El gráfico permite ubicar dos rasgos de la muestra: una variación diaria considerable y una caída muy marcada alrededor de marzo de 2020. La línea vertical señala la fecha a partir de la cual se comparan las intervenciones. La figura sirve para plantear esa comparación; por sí sola no permite explicar por qué cambió el conteo.
+
+```{r}
+#| label: fig-serie-original
+#| fig-cap: "Conteo diario de incidentes viales de motocicleta; la línea vertical señala la fecha candidata de intervención."
+#| fig-width: 10
+#| fig-height: 4.5
+plot(fechas, conteo, type = "l", col = "gray30",
+     xlab = "Fecha", ylab = "Incidentes por día",
+     main = "Serie diaria de incidentes viales de motocicleta")
+abline(v = fecha_intervencion, col = "firebrick", lty = 2, lwd = 2)
+legend("topleft", legend = "Fecha candidata de intervención",
+       col = "firebrick", lty = 2, bty = "n")
+```
+
+```{r}
+knitr::kable(tabla_dias, digits = 2,
+             col.names = c("Día de la semana", "Media de incidentes"),
+             caption = "Media del número de incidentes según el día de la semana.")
+```
+
+El patrón semanal aparece con claridad en los promedios: los domingos registran el menor conteo, con 51,83 incidentes, y los martes el mayor, con 75,24. De lunes a sábado, salvo el domingo, los valores medios se mantienen entre aproximadamente 70 y 75 incidentes. Esta diferencia respalda trabajar con un periodo estacional de siete observaciones. La frecuencia de la serie sigue siendo diaria; el periodo siete representa la repetición semanal y no una agregación de los registros en semanas.
+
+## Cambio alrededor de la fecha candidata
+
+La fecha `r format(fecha_intervencion, "%d/%m/%Y")` corresponde al primer día calendario completo de la Cuarentena por la Vida en Medellín y Antioquia. El conteo desciende de 58 incidentes el 20 de marzo a 18 el día 21, 12 el 22 y 8 el 23; el 24 vuelve a 23. Por ello se representa mediante una intervención de cambio de nivel (LS). La coincidencia temporal aporta contexto histórico, aunque el modelo no identifica por sí solo el mecanismo causal del descenso.
+
+```{r}
+knitr::kable(tabla_contexto,
+             col.names = c("Fecha", "Incidentes"),
+             caption = "Conteos diarios alrededor de la fecha candidata de intervención.")
+```
+
+# Marco teórico
+
+El análisis combina transformación de escala, pruebas de integración, identificación de la dependencia temporal y regresores para representar cambios externos. La especificación se mantiene ligada a las decisiones que se implementan en las funciones del repositorio: no se incluyen métodos que luego no intervengan en la estimación.
+
+## Notación y operadores
+
+| Símbolo | Definición |
+|:--|:--|
+| $Y_t$ | Conteo diario de incidentes en el instante $t$. |
+| $Z_t=T_\lambda(Y_t)$ | Serie después de la transformación Box--Cox. |
+| $B$ | Operador de rezago: $BZ_t=Z_{t-1}$. |
+| $m$ | Periodo estacional; en la serie diaria, $m=7$. |
+| $\nabla=1-B$ | Diferencia regular. |
+| $\nabla_m=1-B^m$ | Diferencia estacional de periodo $m$. |
+| $d,D$ | Órdenes de diferenciación regular y estacional. |
+| $p,q,P,Q$ | Órdenes AR y MA regulares y estacionales. |
+| $\varepsilon_t$ | Innovación del modelo, con media cero y varianza constante. |
+| $X_t,\beta$ | Regresores asociados a intervenciones conocidas y sus coeficientes. |
+| $T,b,\delta$ | Fecha del evento, retardo de respuesta y parámetro de propagación. |
+| $S_t^{(T)},P_t^{(T)}$ | Funciones escalón y pulso en la fecha $T$. |
+| $\omega,\lambda_T$ | Magnitud del efecto y estadístico estandarizado para detectar un atípico en $T$. |
+| $AO,IO,LS,TC$ | Atípico aditivo, innovativo, cambio de nivel y cambio temporal. |
+| $\gamma(k),\rho(k)$ | Autocovarianza y autocorrelación al rezago $k$. |
+| $\ell(\widehat\theta),K,n$ | Log-verosimilitud, número de parámetros y tamaño efectivo de muestra. |
+| $h$ | Horizonte de pronóstico, en días desde el origen. |
+| $\widehat Y_{t+h\mid t}$ | Pronóstico de $Y_{t+h}$ construido con información disponible hasta $t$. |
+| $e_{t,h}$ | Error fuera de muestra: valor observado menos pronóstico. |
+| $Q_t$ | Escalador estacional del MASE calculado con el entrenamiento del origen $t$. |
+| $MAE,RMSE,MASE,sMAPE$ | Métricas de error predictivo definidas en la sección de evaluación. |
+| $d_t$ | Diferencia entre las pérdidas cuadráticas de dos modelos en una comparación DM. |
+| $L(e)=e^2$ | Pérdida cuadrática utilizada en la prueba de Diebold--Mariano. |
+| $\alpha$ | Nivel de significancia complementario al nivel nominal de cobertura $1-\alpha$. |
+| $p_{\mathrm{Holm}}$ | Valor p ajustado por el procedimiento de Holm para comparaciones múltiples. |
+
+Un proceso débilmente estacionario tiene media y varianza constantes y una covarianza que depende del rezago, no del tiempo calendario. Las diferencias eliminan componentes persistentes de nivel: $\nabla Z_t=Z_t-Z_{t-1}$ y $\nabla_m Z_t=Z_t-Z_{t-m}$. Para esta serie, la segunda operación compara cada observación con el mismo día de la semana anterior. La diferenciación se aplica solo cuando la evidencia de las pruebas y de la función de autocorrelación la respalda.
+
+## Transformación Box--Cox
+
+Para $y_t>0$, la transformación Box--Cox es
+
+$$
+T_\lambda(y_t)=
+\begin{cases}
+(y_t^\lambda-1)/\lambda, & \lambda\ne 0,\\
+\log(y_t), & \lambda=0.
+\end{cases}
+$$
+
+La estimación se hace mediante un perfil de verosimilitud construido sobre la muestra anterior al cambio candidato. Para cada $\lambda$, se aplica la normalización por media geométrica y se calcula la suma de cuadrados residual $S(\lambda)$ de un modelo AR auxiliar sobre la serie doblemente diferenciada, regular y estacional. El estadístico de perfil es
+
+$$
+G(\lambda)=n^*\log\left\{\frac{S(\lambda)}{S(\widehat\lambda)}\right\},
+$$
+
+con $n^*$ igual al tamaño efectivo de la regresión auxiliar. Al nivel del 5 %, los valores compatibles satisfacen $G(\lambda)\leq\chi^2_{1,0.95}$. Además del intervalo de compatibilidad, se revisa si $\lambda=1$ es admisible, si los órdenes del AR auxiliar modifican la conclusión y si la dispersión de las diferencias es parecida en las dos mitades de la muestra de referencia. La transformación seleccionada se aplica a toda la serie y se conserva el parámetro Box--Cox fijado en la etapa de transformación [@BoxCox1964].
+
+## Integración regular y estacional
+
+La integración estacional se examina con la prueba HEGY. Esta descompone las raíces estacionales y permite contrastar las asociadas a las frecuencias del ciclo. Se utiliza el contraste conjunto de las raíces estacionales, con constante y dummies estacionales; una especificación que añade tendencia se conserva como análisis de sensibilidad. Los rezagos aumentados se seleccionan por BIC. La hipótesis nula del contraste conjunto es la presencia de raíces estacionales; por tanto, un valor p alto no permite descartarlas [@HyllebergEtAl1990].
+
+HEGY no se interpreta de forma aislada. La ACF de la serie con una diferencia regular se revisa en los rezagos $m,2m,3m$ y $4m$. Una persistencia positiva en varios múltiplos semanales respalda la diferencia estacional. En la regla operativa, $D=1$ se adopta cuando HEGY no rechaza el contraste conjunto y la ACF confirma persistencia; si los criterios discrepan, se conserva $D=0$ y se informa la discrepancia. La PACF en esos rezagos se presenta como apoyo para identificar la estructura estacional, no como una prueba independiente de raíz unitaria.
+
+La parte regular se estudia después de aplicar el orden estacional elegido. La prueba aumentada de Dickey--Fuller (ADF) incluye constante y selecciona sus rezagos por BIC. Su hipótesis nula es una raíz unitaria; se rechaza cuando el estadístico es más negativo que el valor crítico correspondiente [@DickeyFuller1979]. La KPSS se usa como contraste complementario, con estacionariedad como hipótesis nula [@KwiatkowskiEtAl1992]. La ACF se revisa en los primeros rezagos: una caída lenta y persistencia positiva respalda la necesidad de una diferencia regular. Se aplica $d=1$ cuando ADF no rechaza la raíz unitaria y la ACF confirma persistencia. Después se repiten ambas comprobaciones sobre la serie con una diferencia regular: solo se permite $d=2$ si ADF sigue sin rechazar la raíz unitaria y la ACF conserva autocorrelación positiva, y si la ACF(1) no es negativa y significativa. Si los criterios discrepan, se conserva el orden menor. La PACF ayuda después a reconocer una posible estructura autorregresiva de corto plazo.
+
+La regresión auxiliar ADF sobre la serie estacionalmente diferenciada $w_t$ se escribe como
+
+$$
+\Delta w_t=\alpha+\pi w_{t-1}+\sum_{j=1}^{k}\gamma_j\Delta w_{t-j}+u_t,
+$$
+
+con $H_0:\pi=0$ frente a $H_1:\pi<0$. El número máximo de rezagos se fija con la regla de potencia de la muestra y el BIC determina cuántos rezagos aumentados se conservan. Para la primera diferencia regular se exige que ADF no rechace $H_0$ y que la ACF muestre persistencia: el primer rezago debe superar la banda positiva y al menos tres de los seis primeros deben hacerlo. Si ambos criterios coinciden después de aplicar $d=1$, se repite la evaluación. Una segunda diferencia solo se considera cuando la raíz unitaria y la persistencia siguen presentes, y no hay una ACF(1) negativa significativa que sugiera sobrediferenciación. Si los criterios discrepan, se conserva el orden menor. La PACF se conserva para reconocer la dependencia autorregresiva, no para sustituir el contraste de raíz unitaria.
+
+En los gráficos de ACF y PACF se utiliza como referencia aproximada la banda $\pm1.96/\sqrt{n}$, donde $n$ es el número de observaciones de la serie examinada. La decisión estacional exige que el contraste conjunto HEGY no rechace las raíces estacionales y que al menos dos de los tres primeros múltiplos semanales de la ACF de $\nabla Z_t$ excedan la banda positiva. Así, los órdenes se fijan con una regla explícita y conservadora, y no por una lectura aislada de los gráficos.
+
+## Identificación y modelo SARIMA
+
+La ACF mide la correlación entre observaciones separadas por un rezago y la PACF mide la asociación restante tras controlar los rezagos intermedios. Sus patrones orientan la propuesta de órdenes AR y MA. La EACF aporta una matriz de símbolos: se buscan triángulos de celdas no significativas y se conservan los vértices no dominados que cumplen la cobertura mínima establecida. Así, la EACF restringe directamente los pares regulares $(p,q)$. En paralelo, las señales de ACF y PACF en los rezagos estacionales $(m,2m,3m)$ limitan $(P,Q)$. La lista resultante —que puede revisarse y corregirse manualmente— es la única que pasa a la comparación de criterios.
+
+Una representación SARIMA multiplicativa con intervención es
+
+$$
+Z_t=X_t^{\mathsf T}\beta+n_t,
+$$
+
+$$
+\phi(B)\Phi(B^m)(1-B)^d(1-B^m)^D n_t
+=\theta(B)\Theta(B^m)\varepsilon_t,
+$$
+
+donde $n_t$ es el error SARIMA. Los polinomios regulares y estacionales describen la dependencia de corto plazo y la que aparece en múltiplos del periodo semanal [@BrockwellDavis2016]. Antes de comparar modelos se decide la constante o deriva. Con $d+D\geq2$ no se incluye por defecto, porque impondría una tendencia polinómica de grado al menos dos en niveles. Si $d+D<2$, se evalúa el error estándar de la media de la serie diferenciada con $h=s+1$; si el factor estimado no es positivo, se recurre al estadístico $t$ de la constante en el modelo de referencia y se incluye solo si $|t|>2$. La decisión se repite después de ajustar los atípicos preliminares, porque los órdenes de integración pueden cambiar. La estimación se realiza por máxima verosimilitud solo para los ganadores de AIC y BIC, después de calcular los criterios CSS sobre una muestra común. La selección se ordena por BIC,
+
+$$
+\operatorname{AIC}=-2\ell(\widehat\theta)+2K,\qquad
+\operatorname{BIC}=-2\ell(\widehat\theta)+K\log(n),
+$$
+
+con AIC y AICc como medidas complementarias [@Schwarz1978]. En la comparación CSS, $K$ incluye los parámetros dinámicos y regresores comunes; cuando la respuesta de intervención es gradual también se cuenta el parámetro $\delta$, estimado por perfil. Estos criterios se comparan únicamente entre candidatos con la misma muestra efectiva, transformación, diferenciación y regresores.
+
+## Intervenciones conocidas
+
+Cuando la fecha de un evento se conoce, su efecto se representa mediante una función indicadora y se estima junto con el ruido ARIMA. Se consideran cuatro respuestas: escalón (cambio abrupto permanente), pulso (cambio abrupto de un periodo), escalón filtrado (efecto gradual permanente) y pulso filtrado (efecto gradual temporal). Para las dos respuestas graduales, $0<\delta<1$ controla la velocidad de propagación; el retardo $b$ se fija en cero en esta aplicación. Las especificaciones se comparan con un modelo sin intervención, manteniendo fija la dinámica del ruido identificada antes del evento. Los parámetros de la respuesta y del ruido se estiman por máxima verosimilitud sobre la muestra completa; la selección entre formas utiliza AICc, contando $\delta$ como parámetro adicional cuando corresponde [@BoxTiao1975].
+
+Con $k=t-T-b$, las funciones de respuesta consideradas son
+
+$$
+S_t^{(T)}=\mathbb{1}(t\geq T),\qquad
+P_t^{(T)}=\mathbb{1}(t=T),
+$$
+
+$$
+G_t^{(T)}=\frac{1-\delta^{k+1}}{1-\delta}\mathbb{1}(k\geq0),\qquad
+C_t^{(T)}=\delta^k\mathbb{1}(k\geq0).
+$$
+
+El modelo para comparar las respuestas es $Z_t=X_t^{\mathsf T}\beta+N_t$, donde $N_t$ sigue la estructura SARIMA. La función escalón representa un cambio que permanece; el pulso afecta solo el instante del evento; $G_t^{(T)}$ acumula el efecto gradualmente y lo mantiene; $C_t^{(T)}$ produce una respuesta inicial que decae. Antes de comparar estas formas se identifica la dinámica del ruido con los datos anteriores al evento. Luego, cada respuesta se estima conjuntamente con ese ruido en la muestra completa. Esta separación reduce el riesgo de confundir un cambio conocido de nivel con una raíz unitaria.
+
+## Observaciones atípicas y diagnóstico
+
+Se distinguen cuatro tipos de atípicos: aditivo (AO), que afecta una observación; innovativo (IO), cuyo efecto se propaga mediante la dinámica ARIMA; cambio de nivel (LS), que persiste desde una fecha; y cambio temporal (TC), cuyo efecto decae. La detección se hace con el modelo que ya contiene la intervención conocida y con estadísticos estandarizados; el umbral es 3,5. El procedimiento localiza candidatos, construye sus regresores, estima conjuntamente los efectos y descarta los que no conservan evidencia suficiente. Se ejecuta una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno [@ChenLiu1993].
+
+Para una fecha candidata $T$, las formas básicas se representan como $AO_t=\omega P_t^{(T)}$, $LS_t=\omega S_t^{(T)}$ y $TC_t=\omega\delta^{t-T}S_t^{(T)}$. El atípico innovativo introduce un choque en la innovación, cuyo efecto se propaga según la función de respuesta del modelo ARIMA. La detección se realiza con el modelo que ya contiene la intervención conocida, de modo que sus efectos no se confundan con atípicos. Se evalúan AO, IO, LS y TC con umbral 3,5. La búsqueda se ejecuta en una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno. Los efectos candidatos se estiman conjuntamente y se descartan los que no mantienen significancia. La estimación final incorpora simultáneamente la intervención y los atípicos retenidos.
+
+La condición de causalidad exige que las raíces del polinomio AR estén fuera del círculo unitario; la invertibilidad exige lo mismo para las raíces MA. La prueba de Ljung--Box contrasta la ausencia de autocorrelación residual conjunta hasta un rezago $h$:
+
+$$
+Q(h)=n(n+2)\sum_{k=1}^{h}\frac{r_k^2}{n-k}.
+$$
+
+La detección de un atípico desconocido se basa en los estadísticos estandarizados para AO, IO, LS y TC. El procedimiento de Chen--Liu alterna detección, ajuste de la serie y reestimación conjunta de los parámetros y efectos [@ChenLiu1993]. En este trabajo, la detección se ejecuta con el orden SARIMA fijado; no vuelve a seleccionar modelos.
+
+## Evaluación predictiva fuera de muestra
+
+La validación de origen móvil fija una fecha de origen, estima con los datos disponibles hasta ese día y pronostica los siguientes $h$ días. El proceso se repite avanzando el origen un día. Para cada horizonte se registran el error $e_{t,h}=Y_{t+h}-\widehat{Y}_{t+h|t}$, el RMSE y el error absoluto medio escalado (MASE). En frecuencia diaria y periodo semanal $s=7$, el escalador de cada origen se calcula solo con su entrenamiento: $Q_t=(n_t-s)^{-1}\sum_{i=s+1}^{n_t}|Y_i-Y_{i-s}|$. Así, el MASE es el error absoluto dividido por la precisión del pronóstico ingenuo estacional en esa ventana [@HyndmanKoehler2006].
+
+La cobertura empírica de un intervalo nominal $1-\alpha$ es la proporción de pronósticos para los que $Y_{t+h}$ queda entre los límites inferior y superior. Se calcula por modelo y horizonte para los niveles del 80 % y 95 %. La comparación con el nivel nominal evalúa si la incertidumbre declarada está calibrada; una tolerancia descriptiva de cinco puntos porcentuales se fija antes de revisar los resultados y no se interpreta como un contraste de hipótesis.
+
+La prueba de Diebold--Mariano contrasta la igualdad de la pérdida predictiva esperada de dos métodos: $H_0:E(d_t)=0$, donde $d_t=L(e_{1,t})-L(e_{2,t})$ y $L(e)=e^2$. Por tanto, el contraste implementado utiliza pérdida cuadrática (diferencia de errores cuadrados), no pérdida absoluta ni pérdida escalada. La varianza de la diferencia se estima mediante HAC/Newey--West, respetando las distancias entre orígenes, y se aplica la corrección Harvey--Leybourne--Newbold (HLN) para muestras finitas y horizontes con errores solapados [@DieboldMariano1995; @HarveyLeybourneNewbold1997]. Los contrastes se calculan por ventana, bloque temporal y horizonte para los seis pares posibles entre los cuatro candidatos. Los valores p se ajustan por Holm dentro de cada combinación de ventana y bloque. No rechazar $H_0$ no demuestra igualdad: puede reflejar baja potencia, especialmente con un máximo de 25 orígenes por bloque y horizonte.
+
+El análisis de sensibilidad modifica dos dimensiones: ventana expansiva frente a una ventana deslizante fija de 730 días, y exclusión del bloque de orígenes denominado ``Transición de restricciones 2020''. Este bloque contiene 25 orígenes (09/03/2020--02/04/2020) y sus fechas objetivo abarcan 10/03/2020--16/04/2020. La exclusión se aplica a ese bloque de orígenes completo; no significa eliminar todas las observaciones ni todos los pronósticos cuya fecha objetivo cae en 2020. Las métricas y las pruebas DM se recalculan por separado para ambas ventanas. Estas comparaciones permiten valorar la sensibilidad a la longitud del entrenamiento y al subperiodo evaluado.
+
+# Solución del problema
+
+## Delimitación de la muestra
+
+Se conserva la serie diaria descrita en la sección de datos, con periodo estacional semanal de siete días. El 21 de marzo de 2020 se incorpora como intervención LS asociada al inicio de la Cuarentena por la Vida en Medellín y Antioquia. La transformación, la integración y las decisiones de identificación establecidas en las etapas anteriores se mantienen fijas en el refinamiento y la evaluación posterior.
+
+## Transformación Box--Cox
+
+El parámetro se estima con las observaciones anteriores a la fecha candidata. El perfil principal utiliza un AR auxiliar de orden cuatro; la tabla de sensibilidad muestra si la conclusión cambia al utilizar órdenes entre dos y seis.
+
+```{r}
+knitr::kable(resultado$boxcox$tabla, digits = 4,
+             caption = "Resumen del perfil de verosimilitud Box--Cox de la muestra de referencia.")
+```
+
+El máximo del perfil es $\widehat\lambda=`r fmt(resultado$boxcox$lambda_hat, 3)`$, con intervalo de compatibilidad al 95 % [`r fmt(resultado$boxcox$intervalo[1], 3)`, `r fmt(resultado$boxcox$intervalo[2], 3)`]. Para $\lambda=1$, $G(1)=`r fmt(resultado$boxcox$G_lambda_1, 3)`$ y el valor p asociado es `r fmt(resultado$boxcox$valor_p_lambda_1, 4)`. El valor utilizado es $\lambda=`r fmt(lambda, 3)`$: `r resultado$boxcox$regla_lambda`. Se conserva la escala original cuando $\lambda=1$ es compatible; en caso contrario, se elige $\lambda=0$ o $\lambda=0.5$ si pertenece al intervalo y es la alternativa simple más cercana al máximo. Si ninguna es compatible, se utiliza el máximo del perfil.
+
+```{r}
+#| label: fig-boxcox-perfil
+#| fig-cap: "Perfil de verosimilitud de Box--Cox para la muestra anterior a la intervención."
+#| fig-width: 9
+#| fig-height: 4.5
+perfil <- resultado$boxcox$perfil
+plot(perfil$lambda, perfil$G, type = "l", lwd = 1.2,
+     xlab = expression(lambda), ylab = expression(G(lambda)),
+     main = "Perfil de verosimilitud Box--Cox")
+abline(h = resultado$boxcox$critico, lty = 2, col = "firebrick")
+abline(v = 1, lty = 3, col = "gray35")
+abline(v = resultado$boxcox$intervalo, lty = 3, col = "steelblue4")
+abline(v = resultado$boxcox$lambda_hat, lwd = 2, col = "steelblue4")
+legend("topright", legend = c("Crítico 95 %", "lambda = 1", "Máximo del perfil"),
+       lty = c(2, 3, 1), col = c("firebrick", "gray35", "steelblue4"), bty = "n")
+```
+
+```{r}
+knitr::kable(resultado$boxcox$tabla_interes, digits = 4,
+             caption = "Compatibilidad de transformaciones de referencia.")
+knitr::kable(resultado$boxcox$sensibilidad, digits = 4,
+             caption = "Sensibilidad del perfil al orden del AR auxiliar.")
+knitr::kable(resultado$boxcox$dispersion, digits = 3,
+             caption = "Dispersión de las diferencias en las dos mitades de la muestra de referencia.")
+```
+
+La razón entre las desviaciones estándar de las dos mitades es `r fmt(resultado$boxcox$razon_sd, 3)`. Este resumen complementa el perfil: no reemplaza el contraste de compatibilidad, pero permite revisar si la escala de las diferencias cambia sustancialmente dentro del periodo utilizado para estimar $\lambda$.
+
+## Integración inicial para construir el modelo provisional
+
+La primera evaluación de integración utiliza únicamente las observaciones anteriores a la intervención conocida. Su propósito es proporcionar órdenes iniciales para construir un modelo provisional con el que se pueda comparar la intervención y detectar atípicos preliminares. Esta decisión se revisa después de retirar los efectos de intervención y atípicos, antes de la identificación final.
+
+```{r}
+knitr::kable(resultado$integracion_pre$hegy, digits = 4,
+             caption = "Pruebas HEGY sobre la muestra anterior a la intervención conocida.")
+knitr::kable(resultado$integracion_pre$estacional, digits = 4,
+             caption = "Decisión estacional inicial con HEGY y ACF.")
+knitr::kable(resultado$integracion_pre$regular, digits = 4,
+             caption = "Decisión regular inicial con ADF, KPSS y ACF.")
+```
+
+La evaluación inicial sugiere $d=`r resultado$d_pre`$ y $D=`r resultado$D_pre`$. Estos órdenes son provisionales: no se consideran definitivos hasta volver a evaluar la integración sobre la serie corregida por los efectos deterministas preliminares.
+
+## Identificación preliminar y tratamiento de la intervención conocida
+
+La primera identificación se realiza con las observaciones anteriores al 21 de marzo de 2020, para que el cambio conocido no contamine las funciones de autocorrelación. Sobre esa muestra se aplican ACF, PACF y EACF. La EACF no se limita a mostrarse como un gráfico: sus celdas no significativas se utilizan para proponer pares regulares $(p,q)$, conservando las esquinas no dominadas como candidatos. La ACF y la PACF en los múltiplos del periodo semanal restringen, por separado, los órdenes estacionales $(P,Q)$.
+
+Con ese conjunto reducido se construye un modelo provisional por BIC. Este modelo no se presenta como definitivo: sirve para mantener fijo el orden del ruido al comparar la intervención conocida y ejecutar la detección preliminar de atípicos. Así se evita que la detección vuelva a seleccionar órdenes ARIMA de manera oculta.
+
+```{r}
+knitr::kable(resultado$candidatos_pre$pares_eacf, digits = 0,
+             caption = "Pares regulares propuestos por la EACF para el modelo provisional.")
+knitr::kable(resultado$candidatos_pre$tabla_estacional, digits = 4,
+             caption = "Señales ACF/PACF en los múltiplos semanales para limitar P y Q.")
+knitr::kable(resultado$comparacion_pre$tabla[order(resultado$comparacion_pre$tabla$BIC), ],
+             digits = 3,
+             caption = "Comparación CSS provisional entre los modelos admitidos por la EACF.")
+```
+
+El conjunto provisional contiene `r resultado$candidatos_pre$numero_candidatos` candidatos. El modelo con menor BIC es **`r resultado$nombre_modelo_provisional`**; se utiliza exclusivamente como referencia para las siguientes operaciones preliminares. Los criterios provisionales se calculan con CSS sobre una muestra común, de acuerdo con el procedimiento de la criterios de diagnóstico para modelos SARIMA; no se compara aquí una rejilla irrestricta de órdenes.
+
+### Comparación de la intervención conocida
+
+El orden del ruido se mantiene fijo al comparar la ausencia de intervención con cuatro respuestas: abrupta permanente, abrupta temporal, gradual permanente y gradual temporal. Las respuestas se estiman conjuntamente con el ruido ARIMA en la muestra completa; en las formas graduales se perfila el parámetro $\delta$. La selección automática por defecto usa AICc, pero también puede imponerse una alternativa después de revisar la tabla en `config/decisiones_analisis.R`.
+
+```{r}
+knitr::kable(resultado$intervencion$tabla, digits = 4,
+             caption = "Comparación de especificaciones de intervención con dinámica de ruido fija.")
+```
+
+La alternativa utilizada es **`r resultado$intervencion$tipo_elegido`** (AICc = `r fmt(aicc_elegida, 2)`), frente a `r fmt(aicc_nula, 2)` del modelo sin intervención. `r if (grepl("Gradual", resultado$intervencion$tipo_elegido)) paste0("El parámetro de propagación estimado es delta = ", fmt(delta_intervencion, 4), ", con vida media de ", fmt(vida_media_intervencion, 1), " días.") else "La respuesta seleccionada es abrupta; no se estima un parámetro de propagación gradual."` El coeficiente de la comparación preliminar es `r fmt(resultado$intervencion$beta_preliminar, 4)` y su error estándar es `r fmt(resultado$intervencion$error_estandar_preliminar, 4)`. Después, la detección final reestima conjuntamente la intervención y los atípicos; el coeficiente actualizado se reporta con los parámetros del modelo final. La comparación cuantifica la evidencia relativa entre las formas consideradas, pero no atribuye causalidad al evento.
+
+```{r}
+#| label: fig-intervencion
+#| fig-cap: "Serie transformada y serie después de retirar el componente determinista de la intervención seleccionada."
+#| fig-width: 10
+#| fig-height: 4.5
+plot(fechas, resultado$serie_boxcox, type = "l", col = "gray60",
+     xlab = "Fecha", ylab = "Escala Box--Cox",
+     main = "Ajuste por intervención")
+lines(fechas, resultado$intervencion$serie_ajustada, col = "steelblue4", lwd = 1.2)
+legend("topleft", legend = c("Transformada", "Sin efecto de intervención"),
+       col = c("gray60", "steelblue4"), lty = 1, bty = "n")
+```
+
+## Detección preliminar de observaciones atípicas
+
+La detección automática de Chen--Liu se encuentra temporalmente desactivada mediante `ejecutar_tso = FALSE` en `config/decisiones_analisis.R`. Por tanto, esta ejecución **no permite concluir que no existan observaciones atípicas**. La serie transformada continúa sin ajustes automáticos y se conserva el modelo provisional; la identificación de AO, IO, LS y TC queda pendiente de una ejecución validada del detector.
+
+```{r}
+if (identical(resultado$atipicos_preliminares$estado_deteccion,
+              "pendiente_no_ejecutada")) {
+  cat("Detección Chen--Liu pendiente: no ejecutada. La serie se conserva sin ajustes automáticos; esto no equivale a ausencia de atípicos.")
+} else if (nrow(resultado$atipicos_preliminares$tabla) > 0L) {
+  knitr::kable(resultado$atipicos_preliminares$tabla, digits = 4,
+               caption = "Atípicos preliminares encontrados con el modelo provisional de orden fijo.")
+} else {
+  cat("La detección preliminar se ejecutó y no retuvo atípicos con el umbral especificado.")
+}
+```
+
+La reevaluación de integración se realiza sobre la serie transformada sin corrección automática de atípicos. En consecuencia, ADF, HEGY, ACF y PACF deben interpretarse teniendo presente que la detección Chen--Liu está pendiente. Los resultados iniciales se conservan para comparación.
+
+## Órdenes de integración revisados
+
+La integración se vuelve a evaluar sobre la serie transformada, ajustada por la intervención conocida y por los atípicos preliminares. HEGY orienta el orden estacional y ADF, acompañado por KPSS y ACF, orienta el orden regular. Los valores sugeridos pueden sobrescribirse en `config/decisiones_analisis.R` mediante `d_final` y `D_final` cuando la revisión sustantiva y gráfica lo justifique.
+
+### Componente estacional
+
+HEGY se estimó con constante y dummies estacionales; una segunda especificación añade tendencia. El contraste conjunto reportado reúne las raíces estacionales del periodo semanal.
+
+```{r}
+hegy_principal <- subset(resultado$integracion$hegy,
+                         especificacion == "Constante y dummies estacionales")
+knitr::kable(hegy_principal, digits = 4,
+             caption = "Estadísticos HEGY de la especificación principal, después del ajuste preliminar.")
+knitr::kable(resultado$integracion$estacional, digits = 4,
+             caption = "Contraste conjunto HEGY y corroboración mediante la ACF estacional.")
+knitr::kable(resultado$integracion$acf_pacf_estacional, digits = 4,
+             caption = "ACF y PACF en múltiplos del periodo semanal después de una diferencia regular.")
+```
+
+El valor p del contraste conjunto es `r fmt(resultado$integracion$p_hegy_conjunta, 4)` en la especificación principal y `r fmt(resultado$integracion$p_hegy_conjunta_tendencia, 4)` al incluir tendencia. La ACF `r if (resultado$integracion$acf_apoya_D) "muestra persistencia en los rezagos estacionales revisados" else "no presenta la persistencia exigida por la regla adoptada"`. La decisión sugerida es **$D=`r resultado$D`$**. `r resultado$integracion$concordancia_D`; `r resultado$integracion$concordancia_acf_D`.
+
+### Componente regular
+
+La ADF se aplica después de la diferencia estacional seleccionada. Se incluye una constante y el número de rezagos se elige por BIC. La ACF se evalúa en los primeros rezagos y la PACF se conserva como apoyo para reconocer estructura autorregresiva.
+
+```{r}
+knitr::kable(resultado$integracion$regular, digits = 4,
+             caption = "Contraste ADF, evidencia de persistencia en la ACF y decisión sobre d.")
+knitr::kable(resultado$integracion$acf_pacf_regular, digits = 4,
+             caption = "ACF y PACF después de aplicar D, antes de decidir la diferencia regular.")
+if (nrow(resultado$integracion$acf_pacf_d1) > 0L) {
+  knitr::kable(resultado$integracion$acf_pacf_d1, digits = 4,
+               caption = "ACF y PACF después de una diferencia regular, para decidir si se justifica d = 2.")
+}
+```
+
+El estadístico ADF inicial de esta etapa es `r fmt(resultado$integracion$prueba_adf$ADF_estadistico, 4)` y su valor crítico al 5 % es `r fmt(resultado$integracion$prueba_adf$ADF_critico_5, 4)`. ADF `r if (resultado$integracion$d_sugerido_adf == 1L) "no rechaza" else "rechaza"` la hipótesis de raíz unitaria; la ACF `r if (resultado$integracion$acf_apoya_d) "respalda" else "no respalda"` una persistencia regular. La regla secuencial sugiere **$d=`r resultado$d`$**. `r resultado$integracion$concordancia_acf_d` `r resultado$integracion$concordancia_d2`. La KPSS se conserva como evidencia complementaria.
+
+```{r}
+pruebas_comparadas <- rbind(
+  cbind(muestra = "Antes de la intervención y de la detección preliminar", resultado$integracion_pre$prueba_adf),
+  cbind(muestra = "Después de ajustar intervención y atípicos preliminares", resultado$integracion$prueba_adf_final)
+)
+knitr::kable(pruebas_comparadas, digits = 4,
+             caption = "Comparación ADF antes y después del ajuste preliminar de intervención y atípicos.")
+knitr::kable(resultado$integracion$acf_pacf_final, digits = 4,
+             caption = "ACF y PACF de la serie limpia y diferenciada con los órdenes seleccionados.")
+```
+
+La integración utilizada en la selección final es $ (d,D)=(`r resultado$d`,`r resultado$D`) $. La tabla comparativa permite comprobar cuánto cambia la evidencia al retirar los efectos preliminares. Si ADF y ACF discrepan, la regla conserva el orden menor; una decisión manual debe quedar registrada en el archivo de configuración.
+
+### Decisión sobre constante o deriva
+
+La constante o deriva se decide por separado en la identificación provisional y después de revisar la integración. Con $d+D\geq2$ se omite por defecto; con $d+D<2$ se usa el error estándar de la media con $h=s+1$, y si ese factor no es positivo se recurre al estadístico $t$ de la constante en el modelo de referencia. La configuración permite imponer una decisión manual mediante `incluir_constante`, pero la decisión debe registrarse con la justificación correspondiente.
+
+```{r}
+tabla_decision_constante <- data.frame(
+  etapa = c("Provisional", "Final"),
+  incluir = c(resultado$decision_constante_pre$incluir,
+              resultado$decision_constante_final$incluir),
+  metodo = c(resultado$decision_constante_pre$metodo,
+             resultado$decision_constante_final$metodo),
+  estadistico = c(resultado$decision_constante_pre$estadistico,
+                 resultado$decision_constante_final$estadistico),
+  error_estandar = c(resultado$decision_constante_pre$error_estandar,
+                     resultado$decision_constante_final$error_estandar),
+  h = c(resultado$decision_constante_pre$h,
+        resultado$decision_constante_final$h),
+  explicacion = c(resultado$decision_constante_pre$explicacion,
+                  resultado$decision_constante_final$explicacion),
+  stringsAsFactors = FALSE
+)
+knitr::kable(tabla_decision_constante, digits = 4,
+             caption = "Decisión de incluir constante o deriva en cada etapa.")
+```
+
+## Identificación final de la dinámica del ruido
+
+Con la serie transformada sin corrección automática de atípicos y con los órdenes $d,D$ revisados, se vuelve a calcular ACF, PACF y EACF. La EACF limita los pares regulares $p,q$ y la firma de autocorrelación en los múltiplos semanales limita los órdenes estacionales $P,Q$. Solo las combinaciones resultantes se llevan a la comparación de criterios.
+
+```{r}
+#| label: fig-acf-pacf
+#| fig-cap: "ACF y PACF de la serie transformada sin ajuste automático por atípicos, diferenciada con los órdenes adoptados."
+#| fig-width: 10
+#| fig-height: 4.5
+graficar_acf_pacf(resultado$serie_estacionaria,
+                  lag_max = 4 * resultado$frecuencia,
+                  titulo = "Serie sin ajuste automático por atípicos y diferenciada")
+```
+
+```{r}
+eacf_tabla <- as.data.frame(resultado$identificacion$eacf_simbolos)
+knitr::kable(eacf_tabla,
+             caption = "Matriz de símbolos EACF: o indica valor no significativo y x indica valor significativo.")
+knitr::kable(resultado$candidatos$diagnostico_triangulos, digits = 3,
+             caption = "Cobertura de cada posible triángulo de celdas no significativas de la EACF.")
+knitr::kable(resultado$candidatos$pares_eacf, digits = 0,
+             caption = "Pares (p,q) admitidos por los vértices no dominados de la EACF.")
+knitr::kable(resultado$candidatos$tabla_estacional, digits = 4,
+             caption = "Señales ACF/PACF estacionales utilizadas para limitar P y Q.")
+knitr::kable(resultado$candidatos$candidatos, digits = 0,
+             caption = "Conjunto final de modelos SARIMA que pasa a estimación y comparación.")
+```
+
+La EACF y las restricciones ACF/PACF se aplicaron por separado para D=0 y D=1. La cantidad de modelos CSS válidos fue `r sum(tabla_bic$D == 0)` para D=0 y `r sum(tabla_bic$D == 1)` para D=1. La tabla de ventanas permite auditar el conteo de X dentro del triángulo de cada vértice. Primero se aplica el criterio estricto de un máximo de una X. Si ninguna ventana lo satisface y `usar_respaldo_eacf=TRUE`, se aplica un segundo criterio automático y explícito: se seleccionan hasta dos vértices con el menor número de X observado en el triángulo; los empates se resuelven por menor p+q, luego p y luego q. Estos pares se etiquetan como respaldo exploratorio y conservan `admisible=FALSE`, por lo que no se presentan como vértices que superaron la regla estricta. El origen para D=0 es: `r resultado$candidatos_por_D$D0$origen_pares`. Para D=1: `r resultado$candidatos_por_D$D1$origen_pares`. Los criterios AIC/BIC se interpretan dentro de cada D, sin construir un ganador global entre ramas.
+
+## Selección y diagnóstico de modelos candidatos
+
+Los criterios AIC y BIC se calculan mediante CSS sobre una muestra común. Su ordenamiento se mantiene separado para D=0 y D=1; por tanto, no se declara un ganador global entre modelos con distinta diferenciación estacional. La primera tanda interactiva presenta hasta cuatro candidatos: el mejor BIC y el mejor AIC de cada rama, sustituyendo por el siguiente BIC cuando ambos criterios coinciden. Si se rechaza la tanda, se continúa con los siguientes candidatos de cada rama hasta seleccionarse uno o agotarse la lista completa.
+
+```{r}
+knitr::kable(tabla_ganadores_por_D, digits = 3,
+             caption = "Ganadores por AIC y BIC dentro de cada rama de diferenciación estacional.")
+knitr::kable(tabla_finalistas, digits = 3,
+             caption = "Modelos de la primera tanda interactiva: hasta dos candidatos por cada rama D.")
+knitr::kable(resumen_finalistas, digits = 4,
+             caption = "Diagnóstico de los cuatro candidatos presentados en la primera tanda.")
+if (nrow(historial_revision_completa) > 0L) {
+  knitr::kable(historial_revision_completa, digits = 4,
+               caption = "Historial completo de revisión interactiva, con posición BIC dentro de cada rama D.")
+}
+knitr::kable(tabla_raices_finalistas, digits = 5,
+             caption = "Raíces AR y MA de los modelos finalistas; los módulos deben superar uno.")
+knitr::kable(tabla_parametros_finalistas, digits = 4,
+             caption = "Estimaciones, errores estándar y significancia de los coeficientes de cada finalista.")
+knitr::kable(tabla_acf_finalistas, digits = 4,
+             caption = "ACF y PACF de los residuos de cada finalista, hasta tres periodos estacionales.")
+knitr::kable(tabla_ljung_finalistas, digits = 4,
+             caption = "Pruebas Ljung--Box en los múltiplos semanales admisibles; se omiten los rezagos no mayores que los grados de libertad consumidos por ARMA.")
+knitr::kable(tabla_normalidad_finalistas, digits = 4,
+             caption = "Asimetría, curtosis y Jarque--Bera de los residuos de cada finalista.")
+```
+
+Los cuatro modelos mostrados arriba corresponden exclusivamente a la primera tanda de revisión; no representan el conjunto completo ni deben describirse como los únicos modelos evaluados. La revisión secuencial conserva el orden por BIC dentro de cada D, registra las decisiones del analista y continúa después de cada rechazo `N`. La significancia de parámetros, las raíces, la ACF/PACF residual, Ljung--Box y Jarque--Bera se revisan por separado. La causalidad y la invertibilidad son condiciones estructurales; la ausencia de autocorrelación residual es central para considerar que se capturó la dependencia temporal. La normalidad es deseable para la inferencia gaussiana y los intervalos analíticos, pero no es por sí sola una condición suficiente para aceptar un modelo.
+
+La bitácora completa permite ubicar cada candidato en la tanda en la que realmente se revisó y en su posición BIC dentro de la rama correspondiente. En particular, los modelos SARIMA(1,0,1)(0,0,0)[7], SARIMA(1,0,0)(2,1,1)[7] y SARIMA(1,0,0)(1,1,2)[7] fueron revisados en la tanda 5, no como los tres primeros candidatos: ocupan las posiciones 9/9 de D=0, 9/18 de D=1 y 10/18 de D=1, respectivamente. Los criterios entre D distintos no se comparan.
+
+La revisión no fuerza la aprobación de un SARIMA cuando los diagnósticos no respaldan la estructura. Si se agotan las especificaciones y ninguna resulta aceptable, se registra el cierre de la etapa SARIMA sin modelo aprobado y se justifica el paso a una estructura SARIMAX con regresores de calendario; esa decisión no implica que SARIMAX vaya a resolver automáticamente la autocorrelación, lo cual deberá comprobarse en la siguiente etapa.
+
+```{r}
+#| label: decision-del-analista
+#| results: asis
+if (seleccion_agotada) {
+  cat("La revisión interactiva agotó los ", n_modelos_revisados,
+      " candidatos en ", n_rondas_revision, " tandas sin aprobar un SARIMA. ", sep = "")
+  cat("La etapa histórica SARIMA termina sin modelo aprobado; por tanto, no se ejecutan diagnósticos finales ni validación predictiva de un SARIMA rechazado. La etapa 6 vigente es independiente y compara los dos SARIMAX co-finalistas con ETS e ingenuo estacional.\n")
+} else if (!seleccion_pendiente) {
+  cat("El modelo aprobado por el analista es **", resultado$modelo_final_nombre, "**. ", sep = "")
+  if (!is.null(resultado$decision_analista)) {
+    cat("Fue aprobado en la pareja ", resultado$decision_analista$ronda,
+        " y se comparo con ", paste(resultado$decision_analista$pareja, collapse = " y "), ". ", sep = "")
+    motivo_aprobacion <- resultado$decision_analista$motivo
+    if (length(motivo_aprobacion) == 1L && !is.na(motivo_aprobacion) && nzchar(motivo_aprobacion)) {
+      cat("Motivo registrado: ", motivo_aprobacion, ". ", sep = "")
+    }
+  }
+  cat("La seleccion se documenta como una decision informada, no como una certificacion de que todas las pruebas hayan sido superadas.\n")
+} else {
+  cat("Todavia no hay un modelo aprobado. La revision interactiva debe completarse antes de presentar una conclusion predictiva.\n")
+}
+```
+
+
+```{r}
+#| label: cierre-seleccion-pendiente
+#| results: asis
+if (seleccion_agotada) {
+  cat("\n\n### Revisión SARIMA agotada: transición a SARIMAX\n\n")
+  cat("Se revisaron ", n_modelos_revisados, " modelos en ", n_rondas_revision,
+      " tandas. ", n_ljung_fallido, " de los modelos revisados no superaron el criterio conjunto de Ljung--Box. ", sep = "")
+  if (todos_rechazados) {
+    cat("El analista rechazó todos los candidatos mediante la opción `N`; el estado queda registrado como **todos_rechazados**.\n\n")
+  } else {
+    cat("La lista de candidatos se agotó sin aprobación; la bitácora distingue los rechazos manuales de los modelos no evaluables o no aprobables.\n\n")
+  }
+  cat("No se fuerza la elección de un SARIMA ni se ejecutan procedimientos finales que requieran un modelo aprobado. El siguiente paso metodológico es incorporar la matriz de variables exógenas mediante SARIMAX. La mejora de los residuos deberá verificarse empíricamente.\n")
+} else if (seleccion_pendiente) {
+  cat("\n\n### Revisión del modelo pendiente\n\n")
+  cat("La revisión interactiva todavía no se ha completado. Ejecute `Rscript analisis/revisar_modelos.R` ")
+  cat("desde la raíz del repositorio. Puede aprobar un modelo, rechazar la tanda con `N` o pausar con `q`.\n")
+  cat("Los rechazos quedan guardados y la siguiente ejecución retoma los candidatos pendientes.\n")
+  cat("La validación predictiva y la detección final de atípicos no se ejecutan hasta que exista una especificación aprobada. Se reportarán a continuación los resultados disponibles de SARIMAX.\n")
+}
+```
+
+## Etapas 4 y 5: identificación, estimación y diagnóstico SARIMAX
+
+La transición a SARIMAX incorpora los regresores nacionales del calendario colombiano a las dos ramas de diferenciación estacional. La matriz exógena se revisa después de aplicar las mismas diferencias que recibe la respuesta. Esto evita incluir columnas sin variación o dependencias lineales que produzcan una estimación singular. En particular, los seis indicadores de día de semana se anulan en la rama `D = 1` por la diferencia de rezago siete; en esa rama se conservan los nueve indicadores de festivos y eventos que mantienen variación. En `D = 0` se utilizan los 15 regresores originales. La decisión de constante o deriva de la etapa 3 se respeta en cada rama.
+
+La EACF se calcula sobre los residuos de una regresión preliminar con la matriz exógena diferenciada. La ACF y PACF de esos residuos restringen los órdenes estacionales en los rezagos semanales. Los candidatos se comparan por CSS sobre una muestra común dentro de cada `D`, y se reestiman por máxima verosimilitud para revisar parámetros, raíces, ACF/PACF residual, Ljung--Box y Jarque--Bera. Los criterios AIC/BIC no se comparan entre ramas con distinta diferenciación estacional.
+
+```{r}
+if (is.null(resultado_sarimax)) {
+  cat("Las etapas 4 y 5 aún no tienen resultados guardados. Ejecute desde la raíz del proyecto: `source(\"analisis/ejecutar_sarimax.R\")`. Después vuelva a renderizar este informe.\n")
+} else {
+  cat("Estado: **", resultado_sarimax$estado, "**. Lambda = ",
+      resultado_sarimax$lambda, "; d = ", resultado_sarimax$d,
+      "; D = ", paste(resultado_sarimax$D, collapse = " y "),
+      "; periodo = ", resultado_sarimax$periodo, ".\n", sep = "")
+  knitr::kable(resultado_sarimax$etapa4$matrices_xreg$resumen, digits = 4,
+               caption = "Rango, condición y regresores retenidos por rama SARIMAX.")
+  knitr::kable(resultado_sarimax$etapa4$matrices_xreg$detalle_columnas,
+               caption = "Detalle de regresores de calendario y componentes determinísticos retenidos o descartados.")
+
+  tabla_identificacion_sarimax <- do.call(rbind, lapply(names(resultado_sarimax$etapa4$identificaciones), function(rama) {
+    id <- resultado_sarimax$etapa4$identificaciones[[rama]]
+    data.frame(
+      rama = rama,
+      origen_pares_EACF = id$candidatos$origen_pares,
+      n_pares_EACF = nrow(id$candidatos$pares_eacf),
+      P_max = id$candidatos$P_max, Q_max = id$candidatos$Q_max,
+      n_candidatos = nrow(id$candidatos$candidatos),
+      stringsAsFactors = FALSE
+    )
+  }))
+  knitr::kable(tabla_identificacion_sarimax,
+               caption = "Resumen de la identificación EACF y de las restricciones estacionales.")
+
+  cat("\n### Resultados de estimación y diagnóstico por rama\n")
+  knitr::kable(resultado_sarimax$etapa5$resumen_ramas,
+               caption = "Número de candidatos CSS/ML y especificaciones que cumplen cada bloque diagnóstico.")
+
+  if (nrow(resultado_sarimax$etapa5$resumen_modelos)) {
+    columnas_resumen_sarimax <- intersect(c(
+      "modelo", "D", "AIC", "BIC", "AIC_ML", "BIC_ML",
+      "ajuste_css_ok", "ajuste_ml_ok", "raices_ok",
+      "n_parametros_dinamicos_significativos", "n_parametros_dinamicos",
+      "n_regresores_exogenos_significativos", "n_regresores_exogenos",
+      "ljung_box_ok", "ljung_box_p_minimo", "n_picos_acf", "n_picos_pacf",
+      "jarque_bera_p", "normalidad_ok", "error_ml", "error_diagnostico"
+    ), names(resultado_sarimax$etapa5$resumen_modelos))
+    knitr::kable(resultado_sarimax$etapa5$resumen_modelos[, columnas_resumen_sarimax, drop = FALSE],
+                 digits = 4,
+                 caption = "Comparación CSS, reestimación ML y diagnóstico de todos los candidatos SARIMAX.")
+  } else {
+    cat("No se obtuvieron modelos SARIMAX estimables. Consulte la columna de error del resumen por rama.\n")
+  }
+
+  if (nrow(resultado_sarimax$etapa5$finalistas_por_D)) {
+    columnas_finalistas_sarimax <- intersect(c(
+      "modelo", "rama", "D", "criterio_CSS", "AIC", "BIC",
+      "AIC_ML", "BIC_ML", "raices_ok", "significancia_dinamicos_ok",
+      "n_regresores_exogenos_significativos", "n_regresores_exogenos",
+      "ljung_box_ok", "ljung_box_p_minimo", "normalidad_ok", "jarque_bera_p"
+    ), names(resultado_sarimax$etapa5$finalistas_por_D))
+    knitr::kable(resultado_sarimax$etapa5$finalistas_por_D[, columnas_finalistas_sarimax, drop = FALSE],
+                 digits = 4,
+                 caption = "Finalistas por AIC/BIC CSS dentro de cada rama; no constituyen aprobación automática.")
+  }
+
+  figuras_sarimax <- file.path(raiz_proyecto, "figs",
+    paste0("etapa4_acf_pacf_residuos_sarimax_", c("D0", "D1"), ".png"))
+  figuras_sarimax <- figuras_sarimax[file.exists(figuras_sarimax)]
+  if (length(figuras_sarimax)) knitr::include_graphics(figuras_sarimax)
+
+  if (is.list(seleccion_sarimax) && identical(seleccion_sarimax$estado, "sarimax_seleccionado")) {
+    cat("\n**Especificación SARIMAX seleccionada:** ", seleccion_sarimax$modelo,
+        " (D = ", seleccion_sarimax$D, "). Justificación: ",
+        seleccion_sarimax$motivo, ". La selección queda pendiente de validación temporal en la etapa 6.\n", sep = "")
+  } else {
+    cat("\nNo hay un modelo SARIMAX aprobado. Para revisar las tandas y registrar la decisión ejecute `source(\"analisis/revisar_sarimax.R\")`. El menú permite aprobar un candidato admisible, rechazar cada tanda con `n` o pausar con `q`.\n")
+  }
+}
+```
+
+## Refinamiento de los candidatos SARIMAX con D=0
+
+Después de la revisión inicial, se mantienen como estructuras de interés los dos candidatos D=0 prácticamente empatados en BIC ML: SARIMAX(1,0,1)(0,0,1)[7] y SARIMAX(1,0,1)(1,0,0)[7]. La diferenciación estacional se fija en D=0, de acuerdo con la decisión metodológica adoptada tras la primera búsqueda. Se evalúan las versiones con d=0 y d=1; para cada una se eliminan iterativamente los regresores de calendario con |t| < 2 y se reestima el modelo. No se comparan AIC/BIC entre d distintos como si constituyeran un ranking directo.
+
+```{r}
+archivo_refinamiento_sarimax <- file.path(raiz_proyecto, "salidas",
+  "refinamiento_sarimax", "refinamiento_sarimax.rds")
+if (file.exists(archivo_refinamiento_sarimax)) {
+  refinamiento_sarimax <- readRDS(archivo_refinamiento_sarimax)
+  knitr::kable(refinamiento_sarimax$resumen, digits = 4,
+    caption = "Resumen del refinamiento SARIMAX: dos estructuras, d=0 y d=1, con D=0 y depuración de exógenas.")
+  cat("\nEl historial de eliminación de regresores y los parámetros completos se conservan en `salidas/refinamiento_sarimax/`. La detección de atípicos no se ejecuta en esta fase; se reserva para el modelo seleccionado.\n")
+} else {
+  cat("Refinamiento pendiente. Ejecute `source(\"analisis/ejecutar_refinamiento_sarimax.R\")` desde la raíz del proyecto.\n")
+}
+```
+
+## Etapa 6. Validación predictiva de cuatro candidatos
+
+La evaluación compara los dos SARIMAX co-finalistas con dos referencias univariadas: ETS automático e ingenuo estacional semanal. Se mantienen fijos los órdenes SARIMAX, las once variables de calendario y la transformación Box--Cox con \(\lambda=0.68\). La etapa evalúa las especificaciones elegidas previamente; no vuelve a buscar órdenes ni a seleccionar regresores.
+
+Se utilizan 75 orígenes, organizados en tres bloques de 25, con horizonte de 14 días y mínimo de 730 observaciones de entrenamiento. Cada origen se calcula con ventana expansiva y con ventana deslizante de 730 días. En cada SARIMAX, Chen--Liu se ejecuta exclusivamente sobre el entrenamiento disponible y con orden fijo. La intervención LS del 21/03/2020, asociada al inicio de la Cuarentena por la Vida en Medellín y Antioquia, se incluye solo cuando esa fecha ya está dentro del entrenamiento. En orígenes anteriores no se anticipa el evento.
+
+Los pronósticos se evalúan contra los conteos observados originales. Se calculan MAE, RMSE, MASE y sMAPE; cobertura y amplitud de intervalos al 80 % y 95 %; y contrastes Diebold--Mariano con pérdida cuadrática, corrección HLN/HAC y ajuste Holm. Los contrastes se realizan por separado dentro de cada bloque, horizonte y ventana. Cada contraste tiene como máximo 25 orígenes, por lo que es evidencia complementaria y no debe decidir por sí solo el modelo ganador. También se presenta la sensibilidad al excluir el bloque de transición de 2020 y al cambiar entre ventana expansiva y deslizante. Los intervalos son condicionales a los parámetros e intervenciones estimados en cada entrenamiento; no incorporan por separado la incertidumbre adicional por selección de órdenes, detección del tipo de atípico o estimación de sus efectos.
+
+```{r}
+carpeta_validacion <- file.path(raiz_proyecto, "salidas", "validacion_cuatro_candidatos_sarimax")
+archivo_global <- file.path(carpeta_validacion, "metricas_globales_expansiva.csv")
+archivo_global_deslizante <- file.path(carpeta_validacion, "metricas_globales_deslizante.csv")
+archivo_horizonte <- file.path(carpeta_validacion, "metricas_horizonte_expansiva.csv")
+archivo_cobertura <- file.path(carpeta_validacion, "cobertura_horizonte_expansiva.csv")
+archivo_metricas_bloque <- file.path(carpeta_validacion, "metricas_por_bloque_expansiva.csv")
+archivo_cobertura_bloque <- file.path(carpeta_validacion, "cobertura_por_bloque_expansiva.csv")
+archivo_dm <- file.path(carpeta_validacion, "diebold_mariano_hln_expansiva.csv")
+archivo_dm_deslizante <- file.path(carpeta_validacion, "diebold_mariano_hln_deslizante.csv")
+archivo_sin_2020 <- file.path(carpeta_validacion, "metricas_sin_bloque_2020.csv")
+archivo_sin_2020_ambas <- file.path(carpeta_validacion, "metricas_sin_bloque_2020_ambas_ventanas.csv")
+archivo_sin_2020_bloque_ambas <- file.path(carpeta_validacion, "metricas_sin_bloque_2020_por_bloque_ambas_ventanas.csv")
+archivo_global_sin_2020 <- file.path(carpeta_validacion, "metricas_globales_sin_bloque_2020.csv")
+archivo_dm_sin_2020 <- file.path(carpeta_validacion, "diebold_mariano_hln_sin_bloque_2020.csv")
+archivo_dm_sin_2020_deslizante <- file.path(carpeta_validacion, "diebold_mariano_hln_sin_bloque_2020_deslizante.csv")
+archivo_dm_sin_2020_ambas <- file.path(carpeta_validacion, "diebold_mariano_hln_sin_bloque_2020_ambas_ventanas.csv")
+archivo_sensibilidad <- file.path(carpeta_validacion, "sensibilidad_ventanas.csv")
+archivo_fallos <- file.path(carpeta_validacion, "resumen_fallos_modelos_tso.csv")
+archivo_muestra <- file.path(carpeta_validacion, "muestras_comunes.csv")
+archivo_config_validacion <- file.path(carpeta_validacion, "resumen_ejecucion.csv")
+archivo_resultado_validacion <- file.path(carpeta_validacion, "resultado_validacion.rds")
+archivo_firma_validacion <- file.path(carpeta_validacion, "firma_validacion.rds")
+
+archivos_validacion_requeridos <- c(
+  archivo_global, archivo_global_deslizante, archivo_horizonte,
+  archivo_metricas_bloque, archivo_cobertura, archivo_cobertura_bloque,
+  archivo_dm, archivo_dm_deslizante, archivo_sin_2020, archivo_dm_sin_2020,
+  archivo_sin_2020_ambas, archivo_sin_2020_bloque_ambas, archivo_global_sin_2020,
+  archivo_dm_sin_2020_deslizante, archivo_dm_sin_2020_ambas,
+  archivo_sensibilidad, archivo_fallos, archivo_muestra, archivo_config_validacion,
+  archivo_resultado_validacion, archivo_firma_validacion
+)
+
+validacion_completa <- all(file.exists(archivos_validacion_requeridos))
+if (validacion_completa) {
+  resultado_validacion_qmd <- tryCatch(readRDS(archivo_resultado_validacion), error = function(e) NULL)
+  firma_validacion_qmd <- tryCatch(readRDS(archivo_firma_validacion), error = function(e) NULL)
+  validacion_completa <- is.list(resultado_validacion_qmd) &&
+    is.list(firma_validacion_qmd) &&
+    identical(firma_validacion_qmd$estado, "completada") &&
+    identical(resultado_validacion_qmd$firma_id, firma_validacion_qmd$firma_id)
+}
+
+if (validacion_completa) {
+  metricas_globales_validacion <- utils::read.csv(archivo_global, check.names = FALSE)
+  metricas_globales_deslizante <- utils::read.csv(archivo_global_deslizante, check.names = FALSE)
+  metricas_horizonte_validacion <- utils::read.csv(archivo_horizonte, check.names = FALSE)
+  metricas_bloque_validacion <- utils::read.csv(archivo_metricas_bloque, check.names = FALSE)
+  cobertura_validacion <- utils::read.csv(archivo_cobertura, check.names = FALSE)
+  cobertura_bloque_validacion <- utils::read.csv(archivo_cobertura_bloque, check.names = FALSE)
+  dm_validacion <- utils::read.csv(archivo_dm, check.names = FALSE)
+  dm_deslizante_validacion <- utils::read.csv(archivo_dm_deslizante, check.names = FALSE)
+  metricas_sin_2020_validacion <- utils::read.csv(archivo_sin_2020, check.names = FALSE)
+  metricas_sin_2020_ambas_validacion <- utils::read.csv(archivo_sin_2020_ambas, check.names = FALSE)
+  metricas_sin_2020_bloque_ambas_validacion <- utils::read.csv(archivo_sin_2020_bloque_ambas, check.names = FALSE)
+  metricas_globales_sin_2020_validacion <- utils::read.csv(archivo_global_sin_2020, check.names = FALSE)
+  dm_sin_2020_validacion <- utils::read.csv(archivo_dm_sin_2020, check.names = FALSE)
+  dm_sin_2020_deslizante_validacion <- utils::read.csv(archivo_dm_sin_2020_deslizante, check.names = FALSE)
+  dm_sin_2020_ambas_validacion <- utils::read.csv(archivo_dm_sin_2020_ambas, check.names = FALSE)
+  sensibilidad_validacion <- utils::read.csv(archivo_sensibilidad, check.names = FALSE)
+  fallos_validacion <- utils::read.csv(archivo_fallos, check.names = FALSE)
+  muestra_validacion <- utils::read.csv(archivo_muestra, check.names = FALSE)
+  configuracion_validacion <- utils::read.csv(archivo_config_validacion, check.names = FALSE)
+
+  knitr::kable(metricas_globales_validacion, digits = 4,
+    caption = "Resumen global de la ventana expansiva, sobre instancias comunes a los cuatro candidatos.")
+  knitr::kable(metricas_globales_deslizante, digits = 4,
+    caption = "Resumen global de la ventana deslizante, sobre instancias comunes a los cuatro candidatos.")
+
+  knitr::kable(metricas_horizonte_validacion[
+    metricas_horizonte_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Métricas expansivas en horizontes 1, 7 y 14 días.")
+  knitr::kable(metricas_bloque_validacion[
+    metricas_bloque_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Métricas expansivas por bloque temporal en horizontes 1, 7 y 14 días.")
+
+  knitr::kable(cobertura_validacion[
+    cobertura_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Cobertura y ancho de intervalos expansivos en horizontes 1, 7 y 14 días.")
+  knitr::kable(cobertura_bloque_validacion[
+    cobertura_bloque_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Cobertura expansiva por bloque temporal en horizontes 1, 7 y 14 días.")
+
+  dm_significativos <- dm_validacion[
+    is.finite(dm_validacion$p_Holm) & dm_validacion$p_Holm < 0.05, , drop = FALSE
+  ]
+  dm_deslizante_significativos <- dm_deslizante_validacion[
+    is.finite(dm_deslizante_validacion$p_Holm) & dm_deslizante_validacion$p_Holm < 0.05, , drop = FALSE
+  ]
+  if (nrow(dm_significativos)) {
+    knitr::kable(dm_significativos, digits = 4,
+      caption = "Contrastes DM-HLN expansivos con ajuste Holm que alcanzan significancia del 5 %.")
+  } else {
+    cat("Ninguna comparación DM-HLN expansiva alcanza significancia del 5 % después del ajuste Holm.\n")
+  }
+  if (nrow(dm_deslizante_significativos)) {
+    knitr::kable(dm_deslizante_significativos, digits = 4,
+      caption = "Contrastes DM-HLN deslizantes con ajuste Holm que alcanzan significancia del 5 %.")
+  } else {
+    cat("Ninguna comparación DM-HLN deslizante alcanza significancia del 5 % después del ajuste Holm.\n")
+  }
+
+  knitr::kable(metricas_globales_sin_2020_validacion, digits = 4,
+    caption = "Métricas globales al excluir el bloque de transición de 2020, para ambas ventanas.")
+  knitr::kable(metricas_sin_2020_ambas_validacion[
+    metricas_sin_2020_ambas_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Métricas sin el bloque de 2020 en los horizontes 1, 7 y 14, para ambas ventanas.")
+  knitr::kable(metricas_sin_2020_bloque_ambas_validacion[
+    metricas_sin_2020_bloque_ambas_validacion$horizonte %in% c(1, 7, 14), , drop = FALSE
+  ], digits = 4, caption = "Sensibilidad por subperiodo y ventana, en horizontes 1, 7 y 14.")
+
+  resumen_dm_validacion <- do.call(rbind, lapply(list(
+    `Completa expansiva` = dm_validacion,
+    `Completa deslizante` = dm_deslizante_validacion,
+    `Sin transición 2020 expansiva` = dm_sin_2020_validacion,
+    `Sin transición 2020 deslizante` = dm_sin_2020_deslizante_validacion
+  ), function(z) data.frame(
+    comparacion = unique(z$ventana)[1],
+    pruebas = nrow(z),
+    p_sin_ajuste_menor_005 = sum(z$p_valor < 0.05, na.rm = TRUE),
+    p_Holm_menor_005 = sum(z$p_Holm < 0.05, na.rm = TRUE),
+    p_minimo = min(z$p_valor, na.rm = TRUE),
+    stringsAsFactors = FALSE
+  )))
+  resumen_dm_validacion$comparacion <- c(
+    "Completa expansiva", "Completa deslizante",
+    "Sin transición 2020 expansiva", "Sin transición 2020 deslizante"
+  )
+  knitr::kable(resumen_dm_validacion, digits = 4,
+    caption = "Resumen de los contrastes DM-HLN antes y después del ajuste de Holm.")
+  dm_sin_2020_significativos <- dm_sin_2020_ambas_validacion[
+    is.finite(dm_sin_2020_ambas_validacion$p_Holm) & dm_sin_2020_ambas_validacion$p_Holm < 0.05, , drop = FALSE
+  ]
+  if (nrow(dm_sin_2020_significativos)) {
+    knitr::kable(dm_sin_2020_significativos, digits = 4,
+      caption = "Contrastes DM-HLN sin la transición de 2020 que alcanzan significancia tras Holm.")
+  } else {
+    cat("Ninguna comparación DM-HLN sin el bloque de 2020 alcanza significancia del 5 % tras el ajuste Holm.\n")
+  }
+  knitr::kable(sensibilidad_validacion, digits = 4,
+    caption = "Comparación de errores y coberturas entre ventanas expansiva y deslizante.")
+  knitr::kable(muestra_validacion, digits = 0,
+    caption = "Claves comunes de origen–fecha–horizonte y registros de los cuatro modelos.")
+  knitr::kable(fallos_validacion, digits = 0,
+    caption = "Fallos por modelo y ventana; revisar junto con la muestra común.")
+  knitr::kable(configuracion_validacion, caption = "Estado y configuración efectiva de la última ejecución de la etapa 6.")
+} else {
+  cat("La validación predictiva todavía no tiene una ejecución completa. Ejecute `source(\"analisis/ejecutar_validacion.R\")` desde la raíz del repositorio y vuelva a renderizar este informe.\n")
+}
+```
+
+Las salidas completas se conservan en `salidas/validacion_cuatro_candidatos_sarimax/`; la configuración y el procedimiento están descritos en `ETAPA_6_VALIDACION_PREDICTIVA_SARIMAX.md`.
+
+### Lectura de la validación
+
+La ejecución local terminó sin fallos: se evaluaron 75 orígenes por ventana, 14 días por origen y cuatro candidatos. En cada ventana hubo 1.050 pronósticos por modelo (4.200 registros entre los cuatro métodos), sin orígenes fallidos ni pérdidas de comparabilidad. Las métricas globales se calculan sobre las mismas combinaciones origen–fecha objetivo–horizonte para los cuatro candidatos.
+
+En la evaluación completa, los dos SARIMAX obtienen los menores errores globales. En ventana expansiva, sus MAE son 16.52 incidentes aproximadamente y sus RMSE son 22.65, frente a MAE 17.26 y RMSE 23.32 de ETS. En ventana deslizante, los MAE son 16.61–16.60 y los RMSE 22.87–22.81, frente a 17.42 y 23.80 de ETS. Las diferencias entre los dos SARIMAX son mínimas y no permiten elegir uno por precisión descriptiva global.
+
+La curva de error por horizonte muestra que el error tiende a crecer conforme aumenta el horizonte. Los SARIMAX conservan una ventaja descriptiva en buena parte de los horizontes cortos e intermedios, mientras que ETS se aproxima en horizontes mayores. La comparación debe hacerse con las curvas y no solo con el promedio global: un promedio de 14 días puede ocultar que el orden relativo cambia según el horizonte.
+
+```{r}
+#| label: fig-validacion-curvas-expansiva
+#| fig-cap: "MASE y RMSE por horizonte para la ventana expansiva."
+figs_exp <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
+  c("validacion_4_candidatos_MASE_expansiva.png", "validacion_4_candidatos_RMSE_expansiva.png"))
+if (all(file.exists(figs_exp))) knitr::include_graphics(figs_exp)
+```
+
+```{r}
+#| label: fig-validacion-curvas-deslizante
+#| fig-cap: "MASE y RMSE por horizonte para la ventana deslizante."
+figs_des <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
+  c("validacion_4_candidatos_MASE_deslizante.png", "validacion_4_candidatos_RMSE_deslizante.png"))
+if (all(file.exists(figs_des))) knitr::include_graphics(figs_des)
+```
+
+La cobertura empírica está por debajo de los niveles nominales para los cuatro candidatos en la evaluación completa, y el problema es más marcado en los SARIMAX. Por ejemplo, sus coberturas globales expansivas son aproximadamente 59.6 % para el intervalo nominal del 80 % y 75.4 % para el nominal del 95 %. En consecuencia, sus intervalos gaussianos resultan demasiado estrechos para la variabilidad observada. ETS también presenta subcobertura, pero menos pronunciada. Esta brecha debe quedar como limitación y como una línea de mejora; el desempeño puntual no basta para declarar que los intervalos estén bien calibrados.
+
+```{r}
+#| label: fig-validacion-cobertura-expansiva
+#| fig-cap: "Cobertura empírica por horizonte para intervalos nominales del 80 % y 95 %, ventana expansiva."
+figs_cov_exp <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
+  c("validacion_4_candidatos_cobertura80_expansiva.png", "validacion_4_candidatos_cobertura95_expansiva.png"))
+if (all(file.exists(figs_cov_exp))) knitr::include_graphics(figs_cov_exp)
+```
+
+```{r}
+#| label: fig-validacion-cobertura-deslizante
+#| fig-cap: "Cobertura empírica por horizonte para intervalos nominales del 80 % y 95 %, ventana deslizante."
+figs_cov_des <- file.path(raiz_proyecto, "figs", "validacion_cuatro_candidatos_sarimax",
+  c("validacion_4_candidatos_cobertura80_deslizante.png", "validacion_4_candidatos_cobertura95_deslizante.png"))
+if (all(file.exists(figs_cov_des))) knitr::include_graphics(figs_cov_des)
+```
+
+Los contrastes DM-HLN utilizan pérdida cuadrática, corrección HAC/HLN y ajuste de Holm por ventana y bloque. En la evaluación completa se realizaron 252 comparaciones en cada esquema de ventana; 15 (expansiva) y 13 (deslizante) presentan valores p sin ajustar inferiores a 0.05, pero ninguna permanece significativa después de Holm. Por tanto, las diferencias observadas entre modelos no se distinguen del ruido muestral bajo este protocolo. Esto no prueba que los métodos sean iguales: cada comparación por bloque y horizonte dispone como máximo de 25 pares, por lo que la potencia es limitada.
+
+El análisis de sensibilidad excluyó los 25 orígenes del bloque de transición de restricciones de 2020 y conservó los otros 50 orígenes. En ambas ventanas, ETS pasa a obtener los menores errores globales: en expansiva presenta MAE 13.16 y RMSE 15.75; en deslizante, MAE 13.21 y RMSE 15.97. Los SARIMAX quedan ligeramente por detrás, con MAE cercanos a 13.73–13.87 y RMSE cercanos a 16.89–17.08. La conclusión descriptiva, por tanto, depende del subperiodo: los SARIMAX muestran una ventaja en la transición de 2020, mientras ETS es mejor al excluir ese bloque. Ninguna comparación DM-HLN sin ese bloque resulta significativa después de Holm (168 contrastes por ventana).
+
+Esta exclusión no se interpreta como eliminación de valores atípicos individuales. Es una sensibilidad por subperiodo, una de las dimensiones previstas en la guía. La segunda dimensión es el cambio de ventana expansiva a deslizante. No se realizó una sensibilidad adicional que suprima atípicos uno por uno.
+
+### Conclusión de la validación
+
+Los resultados no respaldan la afirmación de que un SARIMAX sea universalmente superior. En la evaluación completa, los SARIMAX tienen menor error puntual global, pero ETS resulta mejor al excluir el bloque de transición de 2020. La prueba DM-HLN con ajuste de Holm no encuentra diferencias estadísticamente distinguibles entre los candidatos, y la cobertura de los intervalos SARIMAX está por debajo de los niveles nominales. En consecuencia, los dos SARIMAX se conservan como modelos comparables y competitivos, no como ganadores estadísticamente demostrados. La elección operativa debe depender de si se prioriza la precisión puntual durante el periodo de transición o el comportamiento en los dos subperiodos restantes, y debe acompañarse de una mejora en la calibración de intervalos.
+
+**Advertencia metodológica pendiente.** La validación utiliza el valor fijo $\lambda=0.68$ en todos los orígenes. La guía del trabajo establece que los parámetros dependientes de los datos, incluido Box--Cox, deben estimarse con el entrenamiento disponible en cada origen. Por ello, antes de presentar H5 como metodológicamente cerrado, el grupo debe decidir y documentar si $\lambda=0.68$ se fijó de manera genuinamente externa y previa al protocolo o si debe reestimarse dentro de cada origen y repetirse la validación. Los resultados aquí reportados son condicionales a ese valor fijo y no deben describirse como una validación libre de toda posible fuga de información.
+
+
+# Conclusiones y estado del proyecto
+
+La modelación conserva como co-finalistas `SARIMAX(1,1,1)(0,0,1)[7]` y `SARIMAX(1,1,1)(1,0,0)[7]`, ambos con `d=1`, `D=0`, periodo semanal 7, sin deriva y once regresores de calendario. La identificación Chen--Liu se documentó por candidato; los efectos no se fusionan y las series ajustadas no sustituyen la serie observada.
+
+La validación H5 se ejecutó con 75 orígenes, horizonte de 14 días, ventanas expansiva y deslizante, y cuatro candidatos (los dos SARIMAX, ETS y naive estacional). No se registraron orígenes fallidos y las comparaciones usan muestras comunes. Los SARIMAX obtienen menor error puntual global al incluir todos los bloques, pero ETS mejora al excluir el subperiodo de transición de 2020. Ninguna diferencia DM-HLN se mantiene significativa después de Holm, y la cobertura de los intervalos SARIMAX queda por debajo de los niveles nominales.
+
+La conclusión es condicional: no hay evidencia estadística para declarar uno de los dos SARIMAX ganador ni para afirmar que superan de forma distinguible a los referentes. Además, queda por resolver la estimación del parámetro Box--Cox por origen, exigida por el criterio de no fuga de información de la guía. El render del documento lee resultados ya calculados y no ejecuta de nuevo los backtests.
+
+# Reproducibilidad y declaración de uso de inteligencia artificial
+
+Desde la raíz del repositorio, las etapas SARIMAX se ejecutan mediante `source("analisis/ejecutar_sarimax.R")` y su revisión interactiva mediante `source("analisis/revisar_sarimax.R")`. La identificación Chen–Liu de los dos co-finalistas se ejecuta mediante `source("analisis/identificar_atipicos_sarimax.R")`. La validación predictiva de cuatro candidatos se ejecuta mediante `source("analisis/ejecutar_validacion.R")`; para recalcular desde cero los checkpoints de la firma vigente puede utilizarse `Rscript analisis/ejecutar_validacion.R --forzar` desde terminal. La especificación está en `config/decisiones_validacion_sarimax.R` y el detalle metodológico en `ETAPA_6_VALIDACION_PREDICTIVA_SARIMAX.md` y `OPTIMIZACION_VALIDACION.md`.
+
+La declaración de uso de IA se presenta como tabla y debe ser verificada y completada por el grupo conforme al uso efectivo de cada integrante. No debe atribuirse a una herramienta ninguna decisión que los integrantes no hayan revisado.
+
+| Herramienta | Tarea | Alcance |
+|:--|:--|:--|
+| ChatGPT | Apoyo en código y revisión metodológica | Apoyo para inspeccionar scripts, detectar inconsistencias entre metodología y salidas, proponer ajustes de documentación y redactar borradores. Los resultados numéricos provienen de la ejecución local del proyecto y deben ser verificados por el grupo. |
+
+**Declaración de contribuciones:** pendiente de completar por los tres integrantes, indicando qué parte del problema, modelación, validación, documentación e implementación realizó cada persona. El grupo debe confirmar que esta tabla describe fielmente su trabajo antes de entregar.

@@ -12,16 +12,27 @@ renv/library/
 .DS_Store
 Thumbs.db
 
-# Resultados y figuras generados por el analisis
+# Resultados generados por el analisis
 salidas/*.csv
 salidas/*.rds
 salidas/*.log
+# Conservar la decision unica del analista y su exportacion.
+!salidas/seleccion_sarima.rds
+!salidas/seleccion_sarima.csv
+# Respaldo de resultados previos: se conserva localmente, no es insumo del analisis nuevo.
+salidas/historico_pre_reconstruccion/
+salidas/historico_validacion/
+salidas/validacion_cuatro_candidatos_sarimax/
+salidas/validacion_checkpoint_cuatro_candidatos/
 figs/*.png
+figs/historico_validacion/
+figs/validacion_cuatro_candidatos_sarimax/
 sesion-info.txt
 
 # Renderizados de Quarto
 informe/*.html
 informe/*.pdf
 informe/*_files/
+informe/historico/
 
 /.quarto/

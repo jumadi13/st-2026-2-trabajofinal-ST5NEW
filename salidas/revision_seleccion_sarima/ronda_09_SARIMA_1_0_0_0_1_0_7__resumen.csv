@@ -1,0 +1,5 @@
+"bloque","estadistico","cumple"
+"Raices AR/MA","AR: TRUE; MA: TRUE",TRUE
+"Significancia de parametros","1/1 coeficientes con |t| aprox. > 1,96",TRUE
+"ACF y Ljung-Box","p minimo = 0; picos ACF = 6; picos PACF = 11",FALSE
+"Normalidad","Asimetria = -0.02501; curtosis = 4.252; Jarque-Bera p = 3.355e-35",FALSE

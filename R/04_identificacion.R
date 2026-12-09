@@ -5,9 +5,9 @@
 
 #' Calcular ACF, PACF y EACF muestrales
 #'
-#' La EACF identifica pares regulares (p,q) plausibles. La parte estacional se
-#' restringe por las autocorrelaciones y autocorrelaciones parciales en s, 2s y
-#' 3s. La funcion no genera por si sola una rejilla fija de 96 modelos.
+#' Calcula las funciones ACF y PACF y la matriz EACF muestral para la serie.
+#' Conserva las representaciones numerica y simbolica de la EACF, junto con
+#' los metadatos de la muestra y la banda de referencia aproximada.
 #'
 #' @param serie Serie ya diferenciada.
 #' @param lag_max Rezago maximo para ACF y PACF.
@@ -47,27 +47,40 @@ identificar_serie <- function(serie, lag_max = 4 * stats::frequency(serie),
   )
 }
 
-#' Construir candidatos SARIMA a partir del triangulo de la EACF
+#' Construir candidatos SARIMA a partir de la regla EACF de clase
 #'
-#' La EACF sugiere el par regular (p,q) en el vertice superior izquierdo de
-#' un triangulo de celdas no significativas (o). Se evalua cada vertice posible
-#' y se conserva la frontera de vertices plausibles. La parte estacional se
-#' restringe por ACF/PACF en s, 2s y 3s.
+#' Se recorren ventanas de 4 x 6 de la matriz EACF y se evalua el triangulo
+#' de ceros cuyo vertice superior izquierdo propone (p,q). Solo se cuentan
+#' las X dentro de ese triangulo escalonado, no las celdas inferiores a su
+#' izquierda. Primero se admiten vertices con como maximo una X. Si no existe
+#' ninguno, se seleccionan hasta dos con el menor conteo triangular de X; los
+#' empates se resuelven por menor p+q, luego p y q. El diagnostico no etiqueta
+#' estos ultimos como admisibles por el criterio estricto. Los pares se
+#' combinan con la rejilla estacional restringida por ACF/PACF estacionales.
 #'
 #' @param identificacion Resultado de identificar_serie().
-#' @param serie Serie estacionaria usada para calcular ACF/PACF estacionales.
+#' @param serie Serie usada para la EACF, sin media semanal deterministica cuando D=0.
+#' @param serie_acf_pacf Serie separada para restringir P/Q con ACF/PACF; por defecto usa serie.
 #' @param periodo Periodo estacional.
-#' @param pares_eacf_override Pares (p,q) definidos manualmente; NULL usa EACF.
+#' @param pares_eacf_override Pares (p,q) definidos manualmente; NULL aplica EACF.
 #' @param max_orden_estacional Maximo P/Q permitido por el filtro estacional.
-#' @param cobertura_minima Proporcion minima de celdas o en el triangulo EACF.
-#' @param minimo_filas Numero minimo de filas requeridas en el triangulo.
-#' @return Lista con pares regulares, diagnostico EACF, limites y candidatos.
+#' @param ventana_filas Filas de la ventana EACF (por defecto 4).
+#' @param ventana_columnas Columnas de la ventana EACF (por defecto 6).
+#' @param max_x Maximo de X dentro del triangulo EACF de la ventana (por defecto 1).
+#' @param numero_pares Numero maximo de pares EACF que se conservan.
+#' @param usar_criterio_respaldo Si TRUE, usa minimo numero de X cuando no hay
+#'   vertices que cumplan el umbral estricto.
+#' @return Lista con matriz EACF, diagnostico, pares, criterio y candidatos.
 construir_candidatos_eacf <- function(identificacion, serie,
                                       periodo = stats::frequency(serie),
                                       pares_eacf_override = NULL,
                                       max_orden_estacional = 2L,
-                                      cobertura_minima = 0.80,
-                                      minimo_filas = 3L) {
+                                      ventana_filas = 4L,
+                                      ventana_columnas = 6L,
+                                      max_x = 1L,
+                                      numero_pares = 2L,
+                                      serie_acf_pacf = serie,
+                                      usar_criterio_respaldo = TRUE) {
   validar_entero <- function(x, nombre, minimo = 0L) {
     if (length(x) != 1L || is.na(x) || !is.finite(x) ||
         x < minimo || x != as.integer(x)) {
@@ -78,10 +91,17 @@ construir_candidatos_eacf <- function(identificacion, serie,
   periodo <- validar_entero(periodo, "periodo", 2L)
   max_orden_estacional <- validar_entero(max_orden_estacional,
                                           "max_orden_estacional", 0L)
-  minimo_filas <- validar_entero(minimo_filas, "minimo_filas", 2L)
-  if (length(cobertura_minima) != 1L || !is.finite(cobertura_minima) ||
-      cobertura_minima <= 0 || cobertura_minima > 1) {
-    stop("'cobertura_minima' debe estar en (0, 1].", call. = FALSE)
+  ventana_filas <- validar_entero(ventana_filas, "ventana_filas", 2L)
+  ventana_columnas <- validar_entero(ventana_columnas, "ventana_columnas", 2L)
+  max_x <- validar_entero(max_x, "max_x", 0L)
+  numero_pares <- validar_entero(numero_pares, "numero_pares", 1L)
+  if (!is.logical(usar_criterio_respaldo) || length(usar_criterio_respaldo) != 1L ||
+      is.na(usar_criterio_respaldo)) {
+    stop("'usar_criterio_respaldo' debe ser TRUE o FALSE.", call. = FALSE)
+  }
+  if (ventana_filas > ventana_columnas) {
+    stop("La ventana triangular requiere ventana_filas <= ventana_columnas.",
+         call. = FALSE)
   }
 
   if (!is.null(pares_eacf_override)) {
@@ -100,8 +120,11 @@ construir_candidatos_eacf <- function(identificacion, serie,
     }
     if (!nrow(pares)) stop("'pares_eacf_override' no puede estar vacio.", call. = FALSE)
     pares <- unique(pares)
-    diagnostico_triangulos <- data.frame()
-    origen_pares <- "Pares (p,q) definidos manualmente despues de revisar EACF"
+    diagnostico_ventanas <- data.frame()
+    origen_pares <- "Pares (p,q) definidos manualmente por el analista tras revisar la EACF"
+    criterio_seleccion <- "Override manual; no se evalua admisibilidad EACF"
+    respaldo_activado <- FALSE
+    minimo_x_observado <- NA_integer_
   } else {
     simbolos_originales <- identificacion$eacf_simbolos
     simbolos <- as.matrix(simbolos_originales)
@@ -110,8 +133,6 @@ construir_candidatos_eacf <- function(identificacion, serie,
     }
     simbolos <- tolower(trimws(as.character(simbolos)))
     dim(simbolos) <- dim(simbolos_originales)
-    no_significativas <- simbolos %in% c("o", "0")
-
     nombres_fila <- rownames(simbolos_originales)
     nombres_col <- colnames(simbolos_originales)
     p_grid <- if (!is.null(nombres_fila)) suppressWarnings(as.integer(nombres_fila)) else
@@ -121,83 +142,121 @@ construir_candidatos_eacf <- function(identificacion, serie,
     if (anyNA(p_grid)) p_grid <- seq_len(nrow(simbolos)) - 1L
     if (anyNA(q_grid)) q_grid <- seq_len(ncol(simbolos)) - 1L
 
-    # En la EACF teorica de ARMA(p,q), el triangulo de o comienza en (p,q):
-    # fila p+k y columnas q+k, q+k+1, ... . Se admite una pequena fraccion
-    # de celdas discordantes para no descartar triangulos por ruido muestral.
-    vertices <- expand.grid(i = seq_len(nrow(simbolos)),
-                            j = seq_len(ncol(simbolos)))
-    triangulos <- lapply(seq_len(nrow(vertices)), function(k) {
-      i0 <- vertices$i[k]
-      j0 <- vertices$j[k]
-      n_filas <- min(nrow(simbolos) - i0 + 1L,
-                     ncol(simbolos) - j0 + 1L)
-      if (n_filas < minimo_filas) return(NULL)
-      celdas <- do.call(rbind, lapply(seq_len(n_filas), function(h) {
-        fila <- i0 + h - 1L
-        inicio_col <- j0 + h - 1L
-        columnas <- seq.int(inicio_col, ncol(simbolos))
-        data.frame(fila = rep(fila, length(columnas)), columna = columnas)
-      }))
-      cobertura <- mean(no_significativas[
-        cbind(celdas$fila, celdas$columna)
-      ])
-      data.frame(
-        p = p_grid[i0], q = q_grid[j0],
-        cobertura = cobertura, n_celdas = nrow(celdas),
-        n_filas = n_filas,
-        triangulo_completo = cobertura == 1,
-        stringsAsFactors = FALSE
-      )
-    })
-    triangulos <- Filter(Negate(is.null), triangulos)
-    if (!length(triangulos)) {
-      stop(paste0(
-        "La tabla EACF no tiene triangulos suficientemente extensos. ",
-        "Revise la matriz y defina pares_eacf manualmente en config/decisiones_analisis.R."
+    if (nrow(simbolos) < ventana_filas || ncol(simbolos) < ventana_columnas) {
+      stop(sprintf(
+        "La matriz EACF (%d x %d) no permite una ventana de %d x %d. Aumente ar_max/ma_max en identificar_serie().",
+        nrow(simbolos), ncol(simbolos), ventana_filas, ventana_columnas
       ), call. = FALSE)
     }
-    diagnostico_triangulos <- do.call(rbind, triangulos)
-    admisibles <- diagnostico_triangulos[
-      diagnostico_triangulos$cobertura >= cobertura_minima, , drop = FALSE
-    ]
-    if (!nrow(admisibles)) {
-      # No se afirma que haya un vertice concluyente: se conservan hasta tres
-      # alternativas exploratorias con mayor cobertura para revision manual.
-      admisibles <- diagnostico_triangulos[
-        order(-diagnostico_triangulos$cobertura,
-              diagnostico_triangulos$p + diagnostico_triangulos$q,
-              diagnostico_triangulos$p, diagnostico_triangulos$q), , drop = FALSE
-      ]
-      admisibles <- head(admisibles, 3L)
-      origen_pares <- paste0(
-        "Alternativas exploratorias: ningun triangulo alcanzo cobertura ",
-        format(cobertura_minima), "; revisar EACF y ajustar manualmente si procede"
+
+    ventanas <- list()
+    indice <- 0L
+    # En la EACF, el vertice (p,q) encabeza un triangulo de valores no
+    # significativos: en la primera fila se revisan las 6 columnas; en la
+    # segunda, desde la segunda columna; en la tercera, desde la tercera, etc.
+    # Las X situadas por debajo y a la izquierda de esa diagonal NO pertenecen
+    # al triangulo candidato y no deben contarse como evidencia en contra.
+    idx_triangulo <- do.call(rbind, lapply(seq_len(ventana_filas), function(h) {
+      columnas <- seq.int(h, ventana_columnas)
+      data.frame(fila = rep(h, length(columnas)), columna = columnas)
+    }))
+    n_celdas_triangulo <- nrow(idx_triangulo)
+
+    for (i in seq_len(nrow(simbolos) - ventana_filas + 1L)) {
+      for (j in seq_len(ncol(simbolos) - ventana_columnas + 1L)) {
+        sub <- simbolos[i:(i + ventana_filas - 1L),
+                        j:(j + ventana_columnas - 1L), drop = FALSE]
+        # Se conserva tambien el conteo rectangular para auditar la diferencia.
+        # Una celda desconocida se trata conservadoramente como X.
+        reconocidas_rect <- sub %in% c("o", "0", "x")
+        n_x_rectangular <- sum(sub == "x", na.rm = TRUE) +
+          sum(!reconocidas_rect)
+        simbolos_triangulo <- sub[
+          cbind(idx_triangulo$fila, idx_triangulo$columna)
+        ]
+        reconocidas_tri <- simbolos_triangulo %in% c("o", "0", "x")
+        n_x <- sum(simbolos_triangulo == "x", na.rm = TRUE) +
+          sum(!reconocidas_tri)
+        indice <- indice + 1L
+        ventanas[[indice]] <- data.frame(
+          p = p_grid[i], q = q_grid[j],
+          n_x = as.integer(n_x),
+          n_celdas = as.integer(n_celdas_triangulo),
+          n_x_rectangular = as.integer(n_x_rectangular),
+          n_celdas_rectangulares = as.integer(ventana_filas * ventana_columnas),
+          filas_inicio = p_grid[i], columnas_inicio = q_grid[j],
+          admisible = n_x <= max_x,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+    diagnostico_ventanas <- do.call(rbind, ventanas)
+    admisibles <- diagnostico_ventanas[diagnostico_ventanas$admisible, , drop = FALSE]
+    admisibles <- admisibles[order(admisibles$p, admisibles$q), , drop = FALSE]
+    admisibles <- admisibles[!duplicated(admisibles[, c("p", "q")]), , drop = FALSE]
+    respaldo_activado <- FALSE
+    minimo_x_observado <- as.integer(min(diagnostico_ventanas$n_x, na.rm = TRUE))
+
+    if (nrow(admisibles)) {
+      seleccion <- utils::head(admisibles, numero_pares)
+      criterio_seleccion <- paste0(
+        "EACF estricto: vertices con <= ", max_x,
+        " X en el triangulo; ordenados por p y q"
       )
     } else {
-      # Quitar vertices dominados por otro triangulo que comienza con menor
-      # o igual p y q. Pueden sobrevivir varias esquinas no comparables.
-      no_dominado <- vapply(seq_len(nrow(admisibles)), function(i) {
-        !any(admisibles$p <= admisibles$p[i] &
-               admisibles$q <= admisibles$q[i] &
-               (admisibles$p < admisibles$p[i] |
-                  admisibles$q < admisibles$q[i]))
-      }, logical(1))
-      admisibles <- admisibles[no_dominado, , drop = FALSE]
-      admisibles <- admisibles[order(admisibles$p + admisibles$q,
-                                     admisibles$p, admisibles$q), , drop = FALSE]
-      origen_pares <- paste0(
-        "Vertices no dominados de triangulos EACF con cobertura >= ",
-        format(cobertura_minima)
+      if (!isTRUE(usar_criterio_respaldo)) {
+        mejor <- diagnostico_ventanas[order(diagnostico_ventanas$n_x,
+                                             diagnostico_ventanas$p + diagnostico_ventanas$q,
+                                             diagnostico_ventanas$p,
+                                             diagnostico_ventanas$q), , drop = FALSE]
+        stop(paste0(
+          "La EACF no presenta vertices con <= ", max_x,
+          " X y el criterio de respaldo esta desactivado. Mejor vertice: p=",
+          mejor$p[1], ", q=", mejor$q[1], ", X en triangulo=", mejor$n_x[1], "."
+        ), call. = FALSE)
+      }
+      respaldo_activado <- TRUE
+      minimo_x_observado <- as.integer(min(diagnostico_ventanas$n_x, na.rm = TRUE))
+      respaldo <- diagnostico_ventanas[
+        diagnostico_ventanas$n_x == minimo_x_observado, , drop = FALSE
+      ]
+      # Regla de respaldo determinista y parsimoniosa: menor numero de X;
+      # los empates se resuelven por menor p+q, luego p y finalmente q.
+      respaldo <- respaldo[order(respaldo$p + respaldo$q,
+                                 respaldo$p, respaldo$q), , drop = FALSE]
+      seleccion <- utils::head(respaldo, numero_pares)
+      criterio_seleccion <- paste0(
+        "Respaldo automatico: no hubo vertices con <= ", max_x,
+        " X; se eligieron hasta ", numero_pares,
+        " vertices con el minimo observado (", minimo_x_observado,
+        " X triangulares), desempate por p+q, p y q"
       )
     }
-    pares <- unique(admisibles[, c("p", "q"), drop = FALSE])
+
+    pares <- unique(seleccion[, c("p", "q"), drop = FALSE])
     rownames(pares) <- NULL
+    diagnostico_ventanas$seleccionado <- FALSE
+    claves_seleccion <- paste(seleccion$p, seleccion$q, sep = "_")
+    claves_ventanas <- paste(diagnostico_ventanas$p,
+                             diagnostico_ventanas$q, sep = "_")
+    diagnostico_ventanas$seleccionado <- claves_ventanas %in% claves_seleccion
+    diagnostico_ventanas$criterio_seleccion <- ifelse(
+      diagnostico_ventanas$seleccionado,
+      if (respaldo_activado) "Respaldo automatico: minimo X triangular" else
+        "EACF estricto: maximo una X triangular",
+      ifelse(diagnostico_ventanas$admisible,
+             "Admisible EACF estricto, no seleccionado por limite de pares",
+             "No seleccionado")
+    )
+    origen_pares <- criterio_seleccion
   }
 
-  max_lag <- min(3L * periodo, length(serie) - 1L)
+  serie_acf_pacf <- stats::ts(as.numeric(serie_acf_pacf),
+                              frequency = periodo)
+  max_lag <- min(4L * periodo, length(serie_acf_pacf) - 1L)
   rezagos_estacionales <- periodo * seq_len(max(0L, floor(max_lag / periodo)))
   tabla_estacional <- if (length(rezagos_estacionales)) {
-    resumen_acf_pacf(serie, rezagos_estacionales)
+    resumen_acf_pacf(serie_acf_pacf, rezagos_estacionales)
   } else data.frame()
 
   ordenes_significativos <- function(columna) {
@@ -210,9 +269,8 @@ construir_candidatos_eacf <- function(identificacion, serie,
   Q_max <- ordenes_significativos("ACF_significativa")
   P_vals <- seq.int(0L, P_max)
   Q_vals <- seq.int(0L, Q_max)
-
-  candidatos <- merge(pares, expand.grid(P = P_vals, Q = Q_vals),
-                      by = NULL, sort = FALSE)
+  rejilla_estacional <- expand.grid(P = P_vals, Q = Q_vals)
+  candidatos <- merge(pares, rejilla_estacional, by = NULL, sort = FALSE)
   candidatos <- unique(candidatos[, c("p", "q", "P", "Q"), drop = FALSE])
   candidatos <- candidatos[order(candidatos$p + candidatos$q +
                                     candidatos$P + candidatos$Q,
@@ -223,15 +281,24 @@ construir_candidatos_eacf <- function(identificacion, serie,
   list(
     pares_eacf = pares,
     origen_pares = origen_pares,
-    diagnostico_triangulos = diagnostico_triangulos,
+    diagnostico_ventanas = diagnostico_ventanas,
+    diagnostico_triangulos = diagnostico_ventanas,
     tabla_estacional = tabla_estacional,
+    rejilla_estacional = rejilla_estacional,
     P_max = P_max,
     Q_max = Q_max,
     P_vals = P_vals,
     Q_vals = Q_vals,
     candidatos = candidatos,
     numero_candidatos = nrow(candidatos),
-    cobertura_minima = cobertura_minima
+    ventana_filas = ventana_filas,
+    ventana_columnas = ventana_columnas,
+    max_x = max_x,
+    numero_pares = numero_pares,
+    criterio_seleccion = criterio_seleccion,
+    respaldo_activado = respaldo_activado,
+    minimo_x_observado = minimo_x_observado,
+    usar_criterio_respaldo = usar_criterio_respaldo
   )
 }
 

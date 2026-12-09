@@ -1,0 +1,3 @@
+"id","modelo","n","n_regresores","rango_nivel","condicion_escalada_nivel","rango_d1","condicion_escalada_d1"
+"SARIMAX_1_1_1_0_0_1","SARIMAX(1,1,1)(0,0,1)[7]",2435,11,11,1.64330680137378,11,4.85929837384274
+"SARIMAX_1_1_1_1_0_0","SARIMAX(1,1,1)(1,0,0)[7]",2435,11,11,1.64330680137378,11,4.85929837384274

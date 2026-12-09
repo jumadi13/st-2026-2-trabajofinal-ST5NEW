@@ -1,0 +1,2 @@
+"raices_ok","estacionario","invertible","n_parametros_dinamicos","n_parametros_dinamicos_significativos","significancia_dinamicos_ok","n_regresores_exogenos","n_regresores_exogenos_significativos","porcentaje_exogenos_significativos","ljung_box_ok","ljung_box_p_minimo","n_picos_acf","n_picos_pacf","jarque_bera","jarque_bera_p","normalidad_ok","diagnostico_residual_basico_ok"
+TRUE,TRUE,TRUE,3,3,TRUE,11,11,1,TRUE,0.0665439185569365,1,1,73.8026189575164,9.41813515227589e-17,FALSE,TRUE

@@ -1,0 +1,3 @@
+"parametro","estimacion","error_estandar","estadistico","valor_p_aprox","componente_dinamico","significativo_5"
+"ar1",0.240676069676297,0.0198668752370564,12.1144400820205,8.85668826679626e-34,TRUE,TRUE
+"sar1",-0.434128931967327,0.0184964915313595,-23.4708799358674,8.09235593723848e-122,TRUE,TRUE

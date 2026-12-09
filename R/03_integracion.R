@@ -13,16 +13,28 @@ resumen_acf_pacf <- function(serie, rezagos) {
   rezagos <- rezagos[!is.na(rezagos) & rezagos >= 1L & rezagos < length(x)]
   if (!length(rezagos)) return(data.frame())
 
-  ac <- as.numeric(stats::acf(x, lag.max = max(rezagos), plot = FALSE)$acf)[-1]
-  pa <- as.numeric(stats::pacf(x, lag.max = max(rezagos), plot = FALSE)$acf)
-  banda <- 1.96 / sqrt(length(x))
+  n <- length(x)
+  lag_max <- max(rezagos)
+  ac_completa <- as.numeric(stats::acf(x, lag.max = lag_max, plot = FALSE)$acf)[-1L]
+  pac_completa <- as.numeric(stats::pacf(x, lag.max = lag_max, plot = FALSE)$acf)
+  # Bandas aproximadas de Bartlett para la ACF: el error estandar crece con
+  # la suma de las autocorrelaciones previas al rezago evaluado. Para la PACF
+  # se conserva la aproximacion usual bajo ruido blanco.
+  banda_acf <- vapply(rezagos, function(k) {
+    previos <- if (k > 1L) seq_len(k - 1L) else integer(0)
+    1.96 * sqrt((1 + 2 * sum(ac_completa[previos]^2)) / n)
+  }, numeric(1))
+  banda_pacf <- rep(1.96 / sqrt(n), length(rezagos))
   data.frame(
     rezago = rezagos,
-    ACF = ac[rezagos],
-    PACF = pa[rezagos],
-    banda_95 = banda,
-    ACF_significativa = abs(ac[rezagos]) > banda,
-    PACF_significativa = abs(pa[rezagos]) > banda
+    ACF = ac_completa[rezagos],
+    PACF = pac_completa[rezagos],
+    banda_ACF_95 = banda_acf,
+    banda_PACF_95 = banda_pacf,
+    # Alias de compatibilidad para tablas/objetos anteriores de la funcion.
+    banda_95 = banda_acf,
+    ACF_significativa = abs(ac_completa[rezagos]) > banda_acf,
+    PACF_significativa = abs(pac_completa[rezagos]) > banda_pacf
   )
 }
 
@@ -90,12 +102,11 @@ prueba_raiz_unitaria <- function(serie, criterio = "BIC") {
   )
 }
 
-#' Aplicar HEGY, ADF y lectura de ACF/PACF para decidir la integracion
+#' Aplicar HEGY, ADF y lectura de ACF/PACF para documentar la integracion
 #'
-#' Para D se exige que HEGY no rechace la hipotesis conjunta de raices
-#' estacionales y que la ACF de la serie con una diferencia regular conserve
-#' persistencia en los rezagos estacionales. Para d se exige coincidencia entre
-#' la no-rechazo de ADF y la persistencia regular observada en la ACF.
+#' HEGY y la persistencia de la ACF/PACF se reportan como evidencia para D,
+#' pero el flujo no adopta D automaticamente: estima las ramas D=0 y D=1.
+#' Para el proyecto se conserva d=0 y se documentan las pruebas regulares.
 #'
 #' @param serie Serie transformada anterior a la intervencion.
 #' @param periodo Periodo estacional de la serie.
@@ -185,21 +196,24 @@ evaluar_integracion <- function(serie, periodo = stats::frequency(serie),
     as.integer(p_conjunta_tendencia > alpha)
   } else NA_integer_
 
-  # La ACF de la serie con diferencia regular se revisa en m, 2m y 3m.
-  # Una persistencia positiva en varios de esos rezagos acompana la necesidad
-  # de una diferencia estacional; PACF se reporta como apoyo de identificacion.
-  serie_solo_regular <- diff(x, differences = 1L)
-  max_multiplos <- min(3L, floor((length(serie_solo_regular) - 1L) / periodo))
+  # La serie ya se evalua con d = 0: la persistencia estacional se inspecciona
+  # en la serie en niveles transformada, sin introducir una diferencia regular
+  # adicional solo para calcular la ACF/PACF.
+  serie_solo_regular <- x
+  max_multiplos <- min(4L, floor((length(serie_solo_regular) - 1L) / periodo))
   rezagos_estacionales <- if (max_multiplos > 0L) {
     periodo * seq_len(max_multiplos)
   } else integer(0)
   acf_pacf_estacional <- resumen_acf_pacf(
     serie_solo_regular, rezagos_estacionales
   )
-  primeros_estacionales <- seq_len(min(3L, nrow(acf_pacf_estacional)))
+  primeros_estacionales <- seq_len(min(4L, nrow(acf_pacf_estacional)))
   acf_apoya_D <- length(primeros_estacionales) >= 2L &&
     sum(acf_pacf_estacional$ACF[primeros_estacionales] >
-          acf_pacf_estacional$banda_95[1], na.rm = TRUE) >= 2L
+          acf_pacf_estacional$banda_ACF_95[primeros_estacionales], na.rm = TRUE) >= 2L
+  # La decision combinada se conserva como resumen diagnostico provisional.
+  # La etapa de identificacion final construye SIEMPRE ambas ramas D=0 y D=1;
+  # HEGY no se utiliza para descartar de antemano la alternativa D=1.
   D <- as.integer(D_hegy == 1L && acf_apoya_D)
 
   # Evaluar ADF y ACF en cada etapa regular. La ADF contrasta la raiz
@@ -210,11 +224,11 @@ evaluar_integracion <- function(serie, periodo = stats::frequency(serie),
     tabla_acf <- resumen_acf_pacf(z, rezagos)
     primeros <- seq_len(min(6L, nrow(tabla_acf)))
     persistencia <- length(primeros) >= 3L &&
-      tabla_acf$ACF[1] > tabla_acf$banda_95[1] &&
-      sum(tabla_acf$ACF[primeros] > tabla_acf$banda_95[1],
+      tabla_acf$ACF[1] > tabla_acf$banda_ACF_95[1] &&
+      sum(tabla_acf$ACF[primeros] > tabla_acf$banda_ACF_95[primeros],
           na.rm = TRUE) >= 3L
     lag1_negativa <- nrow(tabla_acf) >= 1L &&
-      tabla_acf$ACF[1] < -tabla_acf$banda_95[1]
+      tabla_acf$ACF[1] < -tabla_acf$banda_ACF_95[1]
     list(
       prueba = prueba,
       acf_pacf = tabla_acf,
@@ -253,7 +267,7 @@ evaluar_integracion <- function(serie, periodo = stats::frequency(serie),
   primeros_regulares <- seq_len(min(6L, nrow(acf_pacf_regular)))
   pacf_apoya_estructura_ar <- any(
     abs(acf_pacf_regular$PACF[primeros_regulares]) >
-      acf_pacf_regular$banda_95[1], na.rm = TRUE
+      acf_pacf_regular$banda_PACF_95[primeros_regulares], na.rm = TRUE
   )
   acf_pacf_d1 <- if (!is.null(evaluacion_d1)) {
     evaluacion_d1$acf_pacf
@@ -329,7 +343,9 @@ evaluar_integracion <- function(serie, periodo = stats::frequency(serie),
     D_sugerido_por_HEGY = c(D_hegy, D_sensibilidad),
     ACF_persistente = c(acf_apoya_D, acf_apoya_D),
     D_sugerido_combinado = c(D, D_sugerido_tendencia),
-    D_adoptado = c(D, NA_integer_),
+    D_adoptado = c(NA_integer_, NA_integer_),
+    alternativas_estimadas = c("D=0 y D=1", "D=0 y D=1"),
+    decision_final = c("Pendiente de revision interactiva", "Pendiente de revision interactiva"),
     stringsAsFactors = FALSE
   )
 
@@ -366,10 +382,12 @@ evaluar_integracion <- function(serie, periodo = stats::frequency(serie),
       "El contraste conjunto HEGY cambia al incluir tendencia"
     },
     concordancia_acf_D = if (D_hegy == as.integer(acf_apoya_D)) {
-      "HEGY y ACF apoyan la misma decision estacional"
+      "HEGY y ACF apoyan la misma decision estacional; aun asi se documentan ambas ramas D=0 y D=1"
     } else {
-      "HEGY y ACF no coinciden; se evita la diferencia estacional"
+      "HEGY y ACF discrepan; por diseño se estiman y revisan ambas alternativas D=0 y D=1"
     },
+    D_alternativas = c(0L, 1L),
+    regla_seleccion_D = "No se fija D automaticamente: se identifican por separado modelos con D=0 y D=1 para revision del analista",
     concordancia_acf_d = if (adf_sugiere_d == as.integer(acf_apoya_d)) {
       if (d == 2L) {
         "ADF y ACF justifican d = 1; una segunda evaluacion tambien confirma persistencia y no muestra senal de sobrediferenciacion"

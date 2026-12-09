@@ -1,6 +1,7 @@
 # -----------------------------------------------------------------------------
 # 05_modelos.R
-# Criterios en muestra comun (CSS) y estimacion ML de los dos finalistas.
+# Criterios en muestra comun (CSS) y estimacion ML de dos finalistas distintos.
+# Si AIC y BIC coinciden, el segundo finalista se toma por el siguiente BIC.
 # -----------------------------------------------------------------------------
 
 #' Combinar matrices de regresores conservando dimensiones y nombres
@@ -31,10 +32,11 @@ combinar_xreg <- function(...) {
   do.call(cbind, matrices)
 }
 
-#' Construir el regresor determinista asociado a la constante del modelo
+#' Construir el regresor determinista asociado a la media o deriva
 #'
-#' Con d + D = 0 se usa una columna constante. Con d + D = 1 se usa una
-#' tendencia lineal, cuya diferencia es una constante en la serie W_t. Con
+#' Con d + D = 0 se usa una columna constante que representa la media de la
+#' serie estacionaria. Con d + D = 1 se usa una tendencia lineal, cuya
+#' diferencia es una constante en la serie W_t. Con
 #' d + D >= 2 no se incluye por defecto porque impondria un polinomio de grado
 #' al menos dos en niveles.
 #'
@@ -62,7 +64,7 @@ crear_xreg_constante <- function(n, d, D, incluir = FALSE) {
   x
 }
 
-#' Decidir si el modelo requiere constante/deriva siguiendo el paso 4 de clase 20
+#' Decidir si el modelo requiere media o deriva siguiendo el paso 4 de clase 20
 #'
 #' Si d + D >= 2 no se incluye por defecto. Para d + D < 2 se usa el error
 #' estandar de la media (SW) con h = s + 1. Si el factor estimado no es
@@ -135,8 +137,13 @@ decidir_constante <- function(serie, d, D, periodo,
       estadistico = as.numeric(estadistico),
       error_estandar = as.numeric(error_estandar), factor_SW = factor_SW,
       h = h,
-      explicacion = if (incluir) "|media/SE_SW| > 2: se incluye constante/deriva" else
-        "|media/SE_SW| <= 2: no se incluye constante/deriva"
+      explicacion = if (incluir) {
+        if (d + D == 0L) "|media/SE_SW| > 2: se incluye una media distinta de cero" else
+          "|media/SE_SW| > 2: se incluye deriva"
+      } else {
+        if (d + D == 0L) "|media/SE_SW| <= 2: no se incluye una media distinta de cero" else
+          "|media/SE_SW| <= 2: no se incluye deriva"
+      }
     ))
   }
 
@@ -221,7 +228,8 @@ ajustar_modelo <- function(serie, p, d, q, P = 0, D = 0, Q = 0,
 #' Los criterios se calculan despues de excluir el mismo conjunto inicial de
 #' residuos para todos los candidatos. Se sigue la formula del curso:
 #' AIC=N log(s2)+2M y BIC=N log(s2)+M log(N). Despues se reestiman por ML
-#' exacta solamente el mejor candidato por BIC y el mejor por AIC.
+#' exacta solamente el mejor candidato por BIC y el mejor por AIC. Si ambos
+#' criterios coinciden, se añade el siguiente candidato por BIC como contraste.
 #'
 #' @param serie Serie transformada en niveles.
 #' @param d Diferencia regular fijada.
@@ -395,9 +403,22 @@ comparar_modelos <- function(serie, d, D, periodo = stats::frequency(serie),
 
   id_bic <- validos[which.min(tabla$BIC[validos])]
   id_aic <- validos[which.min(tabla$AIC[validos])]
+  # Si AIC y BIC coinciden, el segundo candidato de la rama será el siguiente
+  # orden válido por BIC. Si solo existe un candidato válido, se conserva uno.
+  criterios_coinciden <- identical(tabla$modelo[id_bic], tabla$modelo[id_aic])
+  id_segundo_bic <- NA_integer_
+  if (criterios_coinciden) {
+    alternativos <- validos[validos != id_bic]
+    if (length(alternativos)) {
+      id_segundo_bic <- alternativos[which.min(tabla$BIC[alternativos])]
+    }
+  }
+  id_finalista_aic <- if (criterios_coinciden && !is.na(id_segundo_bic)) {
+    id_segundo_bic
+  } else id_aic
   indices_finalistas <- c(
     if ("BIC" %in% criterios_ml) id_bic,
-    if ("AIC" %in% criterios_ml) id_aic
+    if ("AIC" %in% criterios_ml) id_finalista_aic
   )
   etiquetas_finalistas <- unique(tabla$modelo[indices_finalistas])
   ajustes_ml <- stats::setNames(vector("list", length(etiquetas_finalistas)),
@@ -412,20 +433,26 @@ comparar_modelos <- function(serie, d, D, periodo = stats::frequency(serie),
       ),
       error = function(e) e
     )
-    if (inherits(ajuste_ml, "error")) {
-      stop("No fue posible reestimar por ML el finalista ", etiqueta,
-           ": ", conditionMessage(ajuste_ml), call. = FALSE)
-    }
+    # Un fallo ML en un finalista no debe cancelar la otra rama D ni perder
+    # sus resultados CSS. Se conserva el error para mostrarlo en el menu.
     ajustes_ml[[etiqueta]] <- ajuste_ml
   }
 
   indices_por_criterio <- c(
     if ("BIC" %in% criterios_ml) id_bic,
-    if ("AIC" %in% criterios_ml) id_aic
+    if ("AIC" %in% criterios_ml) id_finalista_aic
   )
   criterios_incluidos <- c(
-    if ("BIC" %in% criterios_ml) "BIC",
-    if ("AIC" %in% criterios_ml) "AIC"
+    if ("BIC" %in% criterios_ml) "BIC (menor)",
+    if ("AIC" %in% criterios_ml) {
+      if (criterios_coinciden && !is.na(id_segundo_bic)) {
+        "Segundo BIC (AIC coincide)"
+      } else if (criterios_coinciden) {
+        "AIC y BIC (unico candidato)"
+      } else {
+        "AIC (menor)"
+      }
+    }
   )
   modelos_por_criterio <- stats::setNames(
     tabla$modelo[indices_por_criterio], criterios_incluidos
@@ -444,7 +471,8 @@ comparar_modelos <- function(serie, d, D, periodo = stats::frequency(serie),
     stringsAsFactors = FALSE
   )
   finalistas$ajuste_ml_ok <- vapply(finalistas$modelo,
-                                    function(z) !is.null(ajustes_ml[[z]]),
+                                    function(z) !is.null(ajustes_ml[[z]]) &&
+                                      !inherits(ajustes_ml[[z]], "error"),
                                     logical(1))
 
   tiempo <- proc.time()[["elapsed"]] - inicio_comparacion
@@ -464,9 +492,13 @@ comparar_modelos <- function(serie, d, D, periodo = stats::frequency(serie),
     ajustes_ml = ajustes_ml,
     finalistas = finalistas,
     indice_mejor = match(tabla$modelo[id_bic], names(ajustes_ml)),
-    mejor_modelo = ajustes_ml[[tabla$modelo[id_bic]]],
+    mejor_modelo = if (inherits(ajustes_ml[[tabla$modelo[id_bic]]], "error")) NULL else
+      ajustes_ml[[tabla$modelo[id_bic]]],
     mejor_modelo_BIC = tabla$modelo[id_bic],
     mejor_modelo_AIC = if ("AIC" %in% criterios_ml) tabla$modelo[id_aic] else NA_character_,
+    modelo_contraste_AIC = if ("AIC" %in% criterios_ml) tabla$modelo[id_finalista_aic] else NA_character_,
+    criterios_coinciden = criterios_coinciden,
+    segundo_modelo_BIC = if (criterios_coinciden) tabla$modelo[id_segundo_bic] else NA_character_,
     criterios_ml_estimados = criterios_ml,
     protocolo = list(
       metodo_criterios = "CSS sobre muestra comun",
@@ -478,6 +510,8 @@ comparar_modelos <- function(serie, d, D, periodo = stats::frequency(serie),
       numero_candidatos = nrow(candidatos),
       numero_estimados = length(indices_css),
       numero_finalistas_ML = length(ajustes_ml),
+      criterios_coinciden = criterios_coinciden,
+      segundo_modelo_BIC = if (criterios_coinciden) tabla$modelo[id_segundo_bic] else NA_character_,
       parametros_adicionales = parametros_adicionales,
       criterios_ml_estimados = criterios_ml,
       tiempo_segundos = tiempo

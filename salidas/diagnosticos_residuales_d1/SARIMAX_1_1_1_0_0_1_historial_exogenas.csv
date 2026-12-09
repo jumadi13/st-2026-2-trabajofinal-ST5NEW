@@ -1,0 +1,3 @@
+"modelo","d","iteracion","n_exogenas_antes","exogenas_eliminadas","n_exogenas_despues","BIC_ML","AIC_ML","ljung_box_ok","ljung_box_p_minimo","raices_ok","jarque_bera_p"
+"SARIMAX(1,1,1)(0,0,1)[7]",1,1,15,"dias_previos_semana_santa;puente_viernes_previo;vispera_navidad;vispera_ano_nuevo",11,12553.4700636475,12443.3215294501,TRUE,0.0712624823709213,TRUE,9.05264014337551e-17
+"SARIMAX(1,1,1)(0,0,1)[7]",1,2,11,"Ninguna",11,12525.9803487121,12439.0209796089,TRUE,0.0669763688342234,TRUE,8.61037746865062e-17

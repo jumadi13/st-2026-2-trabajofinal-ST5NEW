@@ -1,0 +1,3 @@
+"id","modelo","estado","motivo","n_atipicos","candidatos_localizados","candidatos_retenidos_qr","candidatos_descartados_rango","tiempo_segundos","version_tsoutliers"
+"SARIMAX_1_1_1_0_0_1","SARIMAX(1,1,1)(0,0,1)[7]","OK","Deteccion ejecutada; resultados pendientes de revision manual.",23,35,35,0,57.5299999999997,"0.6.10"
+"SARIMAX_1_1_1_1_0_0","SARIMAX(1,1,1)(1,0,0)[7]","OK","Deteccion ejecutada; resultados pendientes de revision manual.",20,37,37,0,41.9799999999996,"0.6.10"

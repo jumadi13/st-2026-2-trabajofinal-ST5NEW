@@ -1,0 +1,5 @@
+"ronda","modelo","D","criterio_inicial","BIC","AIC","ajuste_ml_ok","raices_ok","significancia_parametros_ok","ljung_box_ok","normalidad_ok","decision","motivo"
+3,"SARIMA(1,0,1)(2,0,0)[7]",0,"Siguiente por BIC",6424.0136809254,6395.05606682965,TRUE,TRUE,TRUE,FALSE,FALSE,NA,""
+3,"SARIMA(2,0,0)(2,1,1)[7]",1,"Siguiente por BIC",6238.6681723506,6209.71262479755,TRUE,TRUE,TRUE,FALSE,FALSE,NA,""
+3,"SARIMA(1,0,1)(1,0,0)[7]",0,"Siguiente por BIC",6538.8557180805,6515.6896268039,TRUE,TRUE,TRUE,FALSE,FALSE,NA,""
+3,"SARIMA(2,0,0)(0,1,1)[7]",1,"Siguiente por BIC",6242.98895173788,6225.61562320605,TRUE,TRUE,TRUE,FALSE,FALSE,NA,""
