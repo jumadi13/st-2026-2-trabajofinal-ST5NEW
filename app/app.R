@@ -27,11 +27,32 @@ if (length(faltantes)) {
        paste(sprintf('"%s"', faltantes), collapse = ", "), ")).")
 }
 
+archivo_funciones_validacion <- file.path(
+  raiz_proyecto, "analisis", "funciones_validacion_cuatro_candidatos.R"
+)
+if (!file.exists(archivo_funciones_validacion)) {
+  stop("No se encuentra analisis/funciones_validacion_cuatro_candidatos.R.")
+}
+sys.source(archivo_funciones_validacion, envir = .GlobalEnv)
+
+funciones_validacion_requeridas <- c(
+  "especificaciones_sarimax_validacion",
+  "pronosticar_sarimax_candidato_origen",
+  "con_semilla_bootstrap_cuatro"
+)
+funciones_validacion_faltantes <- funciones_validacion_requeridas[
+  !vapply(funciones_validacion_requeridas, function(nm) {
+    is.function(get0(nm, envir = .GlobalEnv, inherits = FALSE))
+  }, logical(1))
+]
+if (length(funciones_validacion_faltantes)) {
+  stop(paste("El archivo de validacion no definio:",
+             paste(funciones_validacion_faltantes, collapse = ", ")))
+}
+
 archivos_R <- sort(list.files(file.path(raiz_proyecto, "R"),
                               pattern = "\\.R$", full.names = TRUE))
 for (f in archivos_R) sys.source(f, envir = .GlobalEnv)
-sys.source(file.path(raiz_proyecto, "analisis", "funciones_validacion_cuatro_candidatos.R"),
-           envir = .GlobalEnv)
 archivo_datos <- file.path(raiz_proyecto, "datos", "incidentes_viales_motos.xlsx")
 datos_disponibles <- leer_serie(archivo_datos, frecuencia = 7L)
 fecha_minima <- min(as.Date(datos_disponibles$fechas)) + 729L
@@ -106,14 +127,26 @@ server <- function(input, output, session) {
       )),
       shiny::p(paste0(
         "Lambda Box-Cox estimado: ", format(round(res$resumen$lambda, 2), nsmall = 2),
-        if (grepl("^ETS", res$resumen$modelo)) ". Ajuste univariado automático." else paste0(
-          "; atípicos retenidos: ", res$resumen$n_atipicos,
-          "; regresores: ", res$resumen$n_regresores, "."
-        )
+        if (grepl("^ETS", res$resumen$modelo)) {
+          ". Ajuste univariado automático, sin regresores de calendario ni intervención LS."
+        } else {
+          paste0(
+            ". Atípicos retenidos: ", res$resumen$n_atipicos,
+            ". Regresores de calendario: ", res$resumen$n_regresores_calendario,
+            ". Intervención LS: ",
+            if (isTRUE(res$resumen$intervencion_LS_incluida)) "incluida" else "no incluida",
+            ". Total de variables exógenas: ", res$resumen$n_variables_exogenas, "."
+          )
+        }
       )),
       shiny::p(paste0(
         "Último dato disponible en el archivo: ",
         format(res$resumen$ultimo_dato_disponible), "."
+      )),
+      shiny::p(paste0(
+        "Intervalos bootstrap: ", format(res$resumen$npaths_bootstrap, big.mark = "."),
+        " trayectorias simuladas con remuestreo de innovaciones residuales; semilla ",
+        res$resumen$seed_bootstrap, "."
       ))
     )
   })
@@ -140,13 +173,23 @@ server <- function(input, output, session) {
       ) +
       ggplot2::geom_line(
         data = fc,
+        ggplot2::aes(x = fecha, y = inferior95_bootstrap),
+        linetype = "dashed", colour = "grey35", size = 0.45
+      ) +
+      ggplot2::geom_line(
+        data = fc,
+        ggplot2::aes(x = fecha, y = superior95_bootstrap),
+        linetype = "dashed", colour = "grey35", size = 0.45
+      ) +
+      ggplot2::geom_line(
+        data = fc,
         ggplot2::aes(x = fecha, y = pronostico),
         size = 0.8
       ) +
       ggplot2::labs(
         title = paste("Serie observada reciente y pronóstico", resultado()$resumen$modelo),
         x = "Fecha", y = "Número diario de incidentes",
-        caption = "Bandas: intervalos predictivos nominales del 80 % y 95 %."
+        caption = "Bandas sombreadas: intervalos gaussianos analíticos. Límites discontinuos: intervalos por bootstrap de residuos (95 %)."
       ) +
       ggplot2::theme_minimal()
   })
@@ -155,9 +198,13 @@ server <- function(input, output, session) {
     res <- shiny::req(resultado())
     z <- res$pronosticos
     z$fecha <- format(z$fecha, "%Y-%m-%d")
-    names(z) <- c("Fecha", "Pronóstico", "Límite 80 % inferior",
-                  "Límite 80 % superior", "Límite 95 % inferior",
-                  "Límite 95 % superior")
+    names(z) <- c(
+      "Fecha", "Pronóstico",
+      "Gaussiano: inf. 80 %", "Gaussiano: sup. 80 %",
+      "Gaussiano: inf. 95 %", "Gaussiano: sup. 95 %",
+      "Bootstrap: inf. 80 %", "Bootstrap: sup. 80 %",
+      "Bootstrap: inf. 95 %", "Bootstrap: sup. 95 %"
+    )
     z[, -1] <- lapply(z[, -1, drop = FALSE], round, digits = 1)
     z
   }, striped = TRUE, bordered = TRUE, spacing = "s", digits = 1)

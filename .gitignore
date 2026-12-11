@@ -1,10 +1,10 @@
-# R / RStudio
+# Archivos locales de R y RStudio
 .Rhistory
 .RData
 .Rproj.user/
 renv/library/
 
-# Quarto temporal
+# Temporales de Quarto
 .quarto/
 *_cache/
 
@@ -12,27 +12,26 @@ renv/library/
 .DS_Store
 Thumbs.db
 
-# Resultados generados por el analisis
+# Checkpoints de ejecuciones: se pueden reconstruir desde el protocolo
+salidas/validacion_checkpoint_cuatro_candidatos/
+
+# Renderizados HTML: se generan desde los documentos fuente
+informe/*.html
+informe/*_files/
+
+# PDF principal conservado en el repositorio
+informe/*.pdf
+!informe/Trabajo_final_H.pdf
+
+# Salidas directas regenerables del flujo de lectura e identificación
 salidas/*.csv
 salidas/*.rds
 salidas/*.log
-# Conservar la decision unica del analista y su exportacion.
-!salidas/seleccion_sarima.rds
-!salidas/seleccion_sarima.csv
-# Respaldo de resultados previos: se conserva localmente, no es insumo del analisis nuevo.
-salidas/historico_pre_reconstruccion/
-salidas/historico_validacion/
-salidas/validacion_cuatro_candidatos_sarimax/
-salidas/validacion_checkpoint_cuatro_candidatos/
-figs/*.png
-figs/historico_validacion/
-figs/validacion_cuatro_candidatos_sarimax/
-sesion-info.txt
+!salidas/etapa_seleccion_modelo.rds
+!salidas/fase_etapas_0_3.rds
+!salidas/etapas_4_5_sarimax.rds
 
-# Renderizados de Quarto
-informe/*.html
-informe/*.pdf
-informe/*_files/
-informe/historico/
+# Figuras diagnósticas en la raíz; las curvas de validación quedan versionables
+figs/*.png
 
 /.quarto/

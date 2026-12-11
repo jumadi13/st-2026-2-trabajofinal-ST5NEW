@@ -24,11 +24,11 @@ execute:
 
 Este documento permite generar un pronóstico reproducible a partir de tres alternativas, siguiendo la misma lógica de selección de modelo de la aplicación Shiny:
 
-1. **Suavizamiento exponencial **.
+1. **Suavizamiento exponencial (ETS automático)**.
 2. **SARIMAX-AR estacional**, con especificación $(1,1,1)(1,0,0)_{[7]}$.
 3. **SARIMAX-MA estacional**, con especificación $(1,1,1)(0,0,1)_{[7]}$.
 
-En cada render se selecciona una alternativa, una fecha de corte y un horizonte. El modelo se vuelve a estimar utilizando exclusivamente las observaciones disponibles hasta la fecha de corte. El informe presenta la historia utilizada, el valor de Box--Cox estimado, el pronóstico puntual y los intervalos predictivos nominales del 80 % y 95 %.
+En cada render se selecciona una alternativa, una fecha de corte y un horizonte. El modelo se vuelve a estimar utilizando exclusivamente las observaciones disponibles hasta la fecha de corte. El informe presenta la historia utilizada, el valor de Box--Cox estimado, el pronóstico puntual, los intervalos gaussianos analíticos nominales del 80 % y 95 %, y sus bandas alternativas por bootstrap de innovaciones residuales.
 
 # Parámetros de la consulta
 
@@ -58,11 +58,7 @@ if (!length(validas)) {
 raiz_proyecto <- validas[1]
 options(st5.raiz_proyecto = raiz_proyecto)
 
-# Cargar las funciones del proyecto y las rutinas de validación H5 reutilizadas
-# por el ajuste SARIMAX operativo.
-archivos_R <- sort(list.files(file.path(raiz_proyecto, "R"),
-                              pattern = "\\.R$", full.names = TRUE))
-for (archivo_R in archivos_R) sys.source(archivo_R, envir = .GlobalEnv)
+# Cargar primero las rutinas de validacion reutilizadas por el pronostico SARIMAX.
 archivo_funciones_validacion <- file.path(
   raiz_proyecto, "analisis", "funciones_validacion_cuatro_candidatos.R"
 )
@@ -71,6 +67,27 @@ if (!file.exists(archivo_funciones_validacion)) {
        call. = FALSE)
 }
 sys.source(archivo_funciones_validacion, envir = .GlobalEnv)
+
+funciones_validacion_requeridas <- c(
+  "especificaciones_sarimax_validacion",
+  "pronosticar_sarimax_candidato_origen",
+  "con_semilla_bootstrap_cuatro"
+)
+funciones_validacion_faltantes <- funciones_validacion_requeridas[
+  !vapply(funciones_validacion_requeridas, function(nm) {
+    is.function(get0(nm, envir = .GlobalEnv, inherits = FALSE))
+  }, logical(1))
+]
+if (length(funciones_validacion_faltantes)) {
+  stop(paste("El archivo de validacion no definio:",
+             paste(funciones_validacion_faltantes, collapse = ", ")),
+       call. = FALSE)
+}
+
+# Cargar despues las funciones generales y el pronostico operativo.
+archivos_R <- sort(list.files(file.path(raiz_proyecto, "R"),
+                              pattern = "\\.R$", full.names = TRUE))
+for (archivo_R in archivos_R) sys.source(archivo_R, envir = .GlobalEnv)
 
 # Validar los parámetros recibidos desde YAML o desde la opción -P de Quarto.
 fecha_corte <- as.Date(params$fecha_corte)
@@ -97,7 +114,9 @@ resultado_operativo <- pronosticar_operativo(
   fecha_corte = fecha_corte,
   horizonte = horizonte,
   modelo = modelo,
-  fecha_intervencion = fecha_intervencion
+  fecha_intervencion = fecha_intervencion,
+  npaths_bootstrap = 5000L,
+  seed_bootstrap = 20261210L
 )
 resumen <- resultado_operativo$resumen
 pronosticos <- resultado_operativo$pronosticos
@@ -113,11 +132,29 @@ nombre_modelo_consulta <- unname(etiquetas_modelo[modelo])
 
 La consulta utiliza el modelo **`r nombre_modelo_consulta`**, con fecha de corte **`r format(resumen$fecha_corte, "%Y-%m-%d")`** y horizonte de **`r resumen$horizonte` días**. El entrenamiento contiene **`r resumen$n_entrenamiento` observaciones**, desde `r format(resumen$primer_dia_entrenamiento, "%Y-%m-%d")` hasta `r format(resumen$fecha_corte, "%Y-%m-%d")`.
 
-El parámetro Box--Cox estimado para esta muestra es \(\lambda = `r format(round(resumen$lambda, 2), nsmall = 2)`\). `r if (grepl("^ETS", resumen$modelo)) "El ajuste ETS es univariado y no utiliza regresores de calendario ni detección Chen--Liu." else paste0("En el ajuste SARIMAX se retuvieron ", resumen$n_atipicos, " atípicos mediante Chen--Liu y se utilizaron ", resumen$n_regresores, " regresores de calendario.")`
+El parámetro Box--Cox estimado para esta muestra es \(\lambda\) = **`r format(round(resumen$lambda, 2), nsmall = 2)`**.
+
+```{r}
+#| results: asis
+if (grepl("^ETS", resumen$modelo)) {
+  cat("El ajuste ETS es univariado: no utiliza regresores de calendario, intervención LS ni detección Chen--Liu.\n")
+} else {
+  cat(
+    "El ajuste SARIMAX retuvo ", resumen$n_atipicos,
+    " efectos mediante Chen--Liu y utiliza ", resumen$n_regresores_calendario,
+    " regresores de calendario.", sep = ""
+  )
+  if (isTRUE(resumen$intervencion_LS_incluida)) {
+    cat(" Además, incorpora la intervención LS del 21 de marzo de 2020.")
+  }
+  cat(" En total, el diseño contiene ", resumen$n_variables_exogenas,
+      " variables exógenas.", sep = "")
+}
+```
 
 # Pronóstico
 
-La figura presenta las últimas observaciones disponibles y el pronóstico posterior a la fecha de corte. Las bandas corresponden a intervalos predictivos nominales del 80 % y 95 %.
+La figura presenta las últimas observaciones disponibles y el pronóstico posterior a la fecha de corte. Las bandas sombreadas son los intervalos gaussianos analíticos; las líneas discontinuas delimitan el intervalo bootstrap del 95 %.
 
 ```{r}
 #| label: fig-pronostico
@@ -142,6 +179,16 @@ ggplot2::ggplot() +
   ) +
   ggplot2::geom_line(
     data = pronosticos,
+    ggplot2::aes(x = fecha, y = inferior95_bootstrap),
+    linetype = "dashed", colour = "grey35", size = 0.45
+  ) +
+  ggplot2::geom_line(
+    data = pronosticos,
+    ggplot2::aes(x = fecha, y = superior95_bootstrap),
+    linetype = "dashed", colour = "grey35", size = 0.45
+  ) +
+  ggplot2::geom_line(
+    data = pronosticos,
     ggplot2::aes(x = fecha, y = pronostico), size = 0.85
   ) +
   ggplot2::labs(
@@ -149,7 +196,7 @@ ggplot2::ggplot() +
     subtitle = paste0("Corte: ", format(resumen$fecha_corte),
                       " | Horizonte: ", resumen$horizonte, " días"),
     x = "Fecha", y = "Número diario de incidentes",
-    caption = "Bandas: intervalos predictivos nominales del 80 % y 95 %."
+    caption = "Bandas sombreadas: intervalos gaussianos analíticos del 80 % y 95 %. Líneas discontinuas: límites bootstrap del 95 %."
   ) +
   ggplot2::theme_minimal()
 ```
@@ -159,13 +206,20 @@ ggplot2::ggplot() +
 ```{r}
 tabla_pronosticos <- pronosticos
 names(tabla_pronosticos) <- c(
-  "Fecha", "Pronóstico", "Límite inferior 80 %", "Límite superior 80 %",
-  "Límite inferior 95 %", "Límite superior 95 %"
+  "Fecha", "Pronóstico",
+  "Gaussiano: límite inferior 80 %", "Gaussiano: límite superior 80 %",
+  "Gaussiano: límite inferior 95 %", "Gaussiano: límite superior 95 %",
+  "Bootstrap: límite inferior 80 %", "Bootstrap: límite superior 80 %",
+  "Bootstrap: límite inferior 95 %", "Bootstrap: límite superior 95 %"
 )
 tabla_pronosticos$Fecha <- format(tabla_pronosticos$Fecha, "%Y-%m-%d")
 knitr::kable(tabla_pronosticos, digits = 1,
              caption = "Pronóstico puntual e intervalos predictivos por día.")
 ```
+
+Los intervalos bootstrap se obtienen mediante 5.000 trayectorias futuras simuladas con remuestreo de innovaciones residuales. Para SARIMAX, cada trayectoria se simula en la escala Box--Cox mediante remuestreo de innovaciones y suministrando explícitamente los regresores futuros conocidos; luego se reincorporan los efectos proyectados de Chen--Liu y se invierte la transformación. El ajuste, sus coeficientes, el valor de $\lambda$ y los efectos atípicos permanecen fijos. Por tanto, estas bandas representan incertidumbre predictiva condicionada al modelo estimado y no incorporan incertidumbre de selección ni de parámetros.
+
+La comparación de intervalos de esta consulta no equivale a una nueva evaluación de cobertura fuera de muestra. La cobertura empírica debe medirse con los orígenes móviles de la sección de validación.
 
 # Resumen del ajuste
 
@@ -175,7 +229,8 @@ resumen_ajuste <- data.frame(
     "Modelo", "Fecha de corte", "Primer día de entrenamiento",
     "Observaciones de entrenamiento", "Horizonte (días)",
     "Lambda Box-Cox", "Atípicos retenidos", "Regresores de calendario",
-    "Estado de detección Chen--Liu"
+    "Intervención LS incluida", "Total de variables exógenas",
+    "Estado de detección Chen--Liu", "Trayectorias bootstrap", "Semilla bootstrap"
   ),
   Resultado = c(
     resumen$modelo,
@@ -184,9 +239,13 @@ resumen_ajuste <- data.frame(
     resumen$n_entrenamiento,
     resumen$horizonte,
     format(round(resumen$lambda, 2), nsmall = 2),
-    resumen$n_atipicos,
-    resumen$n_regresores,
-    resumen$estado_tso
+    if (grepl("^ETS", resumen$modelo)) "No aplica" else resumen$n_atipicos,
+    if (grepl("^ETS", resumen$modelo)) "No aplica" else resumen$n_regresores_calendario,
+    if (grepl("^ETS", resumen$modelo)) "No aplica" else if (isTRUE(resumen$intervencion_LS_incluida)) "Sí" else "No",
+    if (grepl("^ETS", resumen$modelo)) "No aplica" else resumen$n_variables_exogenas,
+    resumen$estado_tso,
+    resumen$npaths_bootstrap,
+    resumen$seed_bootstrap
   )
 )
 knitr::kable(resumen_ajuste, caption = "Configuración y resumen de la reestimación.")

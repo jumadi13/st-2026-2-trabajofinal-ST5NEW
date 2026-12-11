@@ -1,0 +1,12 @@
+elemento,valor
+Estado,Completada sin fallos
+Firma,29142b163e2786b2b2f4fee256d55d94
+Numero de origenes,75
+Horizonte,14
+Ventanas,Expansiva y deslizante (730 días)
+Modelo de referencia,ETS automatico y naive estacional
+Estimacion Box-Cox,Lambda estimado por origen con su entrenamiento
+Fecha LS conocida,2020-03-21
+Regresores de calendario,dia_lunes; dia_martes; dia_miercoles; dia_jueves; dia_viernes; dia_sabado; festivo_fijo; festivo_ley_emiliani; jueves_santo; viernes_santo; retorno_martes_posterior_festivo
+Deteccion Chen-Liu por origen,Si; exclusivamente con el entrenamiento de cada origen
+Prediccion evaluada en,Conteos diarios originales

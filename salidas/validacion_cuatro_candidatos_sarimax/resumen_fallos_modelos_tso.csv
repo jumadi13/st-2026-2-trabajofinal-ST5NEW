@@ -1,0 +1,9 @@
+"ventana","modelo","n_pronosticos","n_pronosticos_validos","n_origenes_fallidos","n_origenes_TSO_fallidos"
+"expansiva","ETS",1050,1050,0,0
+"expansiva","Ingenuo estacional",1050,1050,0,0
+"expansiva","SARIMAX(1,1,1)(0,0,1)[7]",1050,1050,0,0
+"expansiva","SARIMAX(1,1,1)(1,0,0)[7]",1050,1050,0,0
+"deslizante","ETS",1050,1050,0,0
+"deslizante","Ingenuo estacional",1050,1050,0,0
+"deslizante","SARIMAX(1,1,1)(0,0,1)[7]",1050,1050,0,0
+"deslizante","SARIMAX(1,1,1)(1,0,0)[7]",1050,1050,0,0

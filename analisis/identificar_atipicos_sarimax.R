@@ -172,10 +172,9 @@ directorio_salida <- file.path(raiz, "salidas",
                                 "identificacion_atipicos_sarimax_d1")
 dir.create(directorio_salida, recursive = TRUE, showWarnings = FALSE)
 
-# Evitar mezclar resultados de ejecuciones anteriores con una nueva corrida.
-# Los archivos previos se conservan en una carpeta historica y el directorio
-# principal queda limpio para que un error no deje CSV/RDS antiguos aparentando
-# ser resultados de la ejecucion actual.
+# La carpeta contiene exclusivamente la ejecución vigente. Antes de empezar
+# se eliminan los archivos de salida anteriores para que un fallo no deje
+# resultados antiguos aparentando pertenecer a la nueva corrida.
 patron_salidas <- paste0(
   "^(SARIMAX_1_1_1_0_0_1|SARIMAX_1_1_1_1_0_0)_.*|",
   "^(resumen_ejecucion\\.csv|comparacion_atipicos_finalistas\\.csv|",
@@ -186,29 +185,10 @@ archivos_previos <- list.files(directorio_salida, full.names = TRUE,
 archivos_previos <- archivos_previos[!dir.exists(archivos_previos) &
                                        grepl(patron_salidas, basename(archivos_previos))]
 if (length(archivos_previos)) {
-  marca_tiempo <- format(Sys.time(), "%Y%m%d_%H%M%S")
-  carpeta_historica <- file.path(
-    directorio_salida, paste0("historico_ejecuciones_anteriores_", marca_tiempo)
-  )
-  dir.create(carpeta_historica, recursive = TRUE, showWarnings = FALSE)
-  for (archivo_anterior in archivos_previos) {
-    destino_anterior <- file.path(carpeta_historica, basename(archivo_anterior))
-    movido <- file.rename(archivo_anterior, destino_anterior)
-    if (!movido) {
-      copiado <- file.copy(archivo_anterior, destino_anterior, overwrite = TRUE)
-      if (!copiado) {
-        stop("No se pudo archivar el resultado previo: ", archivo_anterior,
-             call. = FALSE)
-      }
-      unlink(archivo_anterior)
-    }
-  }
-  message("Resultados de ejecuciones anteriores archivados en: ", carpeta_historica)
+  unlink(archivos_previos, force = TRUE)
 }
-
 # Se leen los parametros ya definidos en config/decisiones_analisis.R.
-# El flujo antiguo sigue con ejecutar_tso=FALSE; este script independiente
-# usa los valores sin reactivar las etapas 0-3.
+# Los parámetros se leen de la configuración común del análisis.
 umbral_atipicos <- as.numeric(decisiones_analisis$umbral_atipicos)
 delta_TC <- as.numeric(decisiones_analisis$delta_TC)
 maxit_atipicos <- as.integer(decisiones_analisis$maxit_atipicos)
@@ -527,7 +507,7 @@ for (spec in modelos_objetivo) {
                            archivo_log = archivo_log)
   resumen_ejecucion[[id]] <- data.frame(
     id = id, modelo = spec$etiqueta, estado = "OK",
-    motivo = "Deteccion ejecutada; resultados pendientes de revision manual.",
+    motivo = "Deteccion ejecutada; revisar las tablas de coincidencia por fecha y tipo.",
     n_atipicos = nrow(tabla),
     candidatos_localizados = as.integer(deteccion$candidatos_localizados),
     candidatos_retenidos_qr = if (is.data.frame(deteccion$ajuste$candidatos_retenidos_rango)) {

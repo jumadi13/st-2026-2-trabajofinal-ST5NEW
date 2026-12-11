@@ -1,0 +1,3295 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  spanish,
+  10pt,
+  letterpaper,
+  DIV=11,
+  numbers=noendperiod]{scrreprt}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{241,243,245}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.40,0.45,0.13}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\ExtensionTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.28,0.35,0.67}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.46,0.62}{#1}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.07,0.07,0.07}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+% definitions for citeproc citations
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+ % allow citations to break across lines
+ \let\@cite@ofmt\@firstofone
+ % avoid brackets around text for \cite:
+ \def\@biblabel#1{}
+ \def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2] % #1 hanging-indent, #2 entry-spacing
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}
+  \setlength{\leftmargin}{0pt}
+  \setlength{\parsep}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+   \setlength{\leftmargin}{\cslhangindent}
+   \setlength{\itemindent}{-1\cslhangindent}
+  \fi
+  % set entry spacing
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+\ifLuaTeX
+\usepackage[bidi=basic]{babel}
+\else
+\usepackage[bidi=default]{babel}
+\fi
+% get rid of language-specific shorthands (see #6817):
+\let\LanguageShortHands\languageshorthands
+\def\languageshorthands#1{}
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\KOMAoption{captions}{tableheading}
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Tabla de contenidos}
+\else
+  \newcommand\contentsname{Tabla de contenidos}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{Listado de Figuras}
+\else
+  \newcommand\listfigurename{Listado de Figuras}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{Listado de Tablas}
+\else
+  \newcommand\listtablename{Listado de Tablas}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figura}
+\else
+  \newcommand\figurename{Figura}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Tabla}
+\else
+  \newcommand\tablename{Tabla}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listado}
+\newcommand*\listoflistings{\listof{codelisting}{Listado de Listados}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Análisis y pronóstico de incidentes viales de motocicleta},
+  pdfauthor={Juan Manuel Diaz Larrea; Angie Melissa Montoya Urrego; Sofia Valentina López Ramírez},
+  pdflang={es},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Análisis y pronóstico de incidentes viales de motocicleta}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Equipo STVQNQ · Series de Tiempo · Pregrado en Estadística ·
+UNAL Medellín · 2026-II}
+\author{Juan Manuel Diaz Larrea \and Angie Melissa Montoya
+Urrego \and Sofia Valentina López Ramírez}
+\date{2026-12-10}
+\begin{document}
+\maketitle
+
+\renewcommand*\contentsname{Tabla de contenidos}
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{1}
+\tableofcontents
+}
+
+\chapter{Planteamiento del problema y pregunta de
+investigación}\label{planteamiento-del-problema-y-pregunta-de-investigaciuxf3n}
+
+Los incidentes viales en los que están involucradas motocicletas
+representan una serie de conteos diarios cuya evolución puede variar
+según el día de la semana, los festivos y los cambios en las condiciones
+de movilidad. Para una entidad encargada de la gestión de la movilidad,
+disponer de una proyección diaria para los días siguientes puede servir
+como insumo para anticipar la distribución temporal de los incidentes y
+apoyar la programación de actividades y recursos. En este trabajo, la
+Secretaría de Movilidad de Medellín se considera el usuario
+institucional potencial de la información; no se afirma que el
+pronóstico haya sido adoptado o validado mediante una consulta operativa
+con esa entidad.
+
+La frecuencia diaria se conserva porque permite observar la distribución
+de los incidentes dentro de la semana. Una cifra semanal agregada
+ocultaría diferencias entre días laborales, fines de semana y festivos.
+La frecuencia también permite estudiar un patrón estacional de siete
+días e incorporar indicadores del calendario colombiano. El análisis
+presta atención, además, al cambio de nivel observado alrededor del 21
+de marzo de 2020, fecha que se representa mediante una intervención
+estadística.
+
+El problema metodológico consiste en determinar si los modelos SARIMAX
+semanales con regresores de calendario ofrecen pronósticos útiles frente
+a métodos de referencia que no utilizan la misma estructura exógena. No
+se presupone que SARIMAX sea superior: la comparación debe considerar el
+error por horizonte, la cobertura de los intervalos y la estabilidad al
+cambiar la ventana de entrenamiento o excluir el bloque temporal
+asociado con la transición de 2020.
+
+\textbf{Pregunta de investigación.} ¿En qué medida dos modelos SARIMAX
+semanales con regresores de calendario mejoran, frente al ETS automático
+y al ingenuo estacional semanal, el pronóstico de los conteos diarios de
+incidentes viales de motocicleta en Medellín para horizontes de uno a
+catorce días, según MASE y RMSE, y hasta qué horizonte entre siete y
+catorce días sus intervalos mantienen coberturas dentro de cinco puntos
+porcentuales de los niveles nominales del 80 \% y 95 \%, considerando
+cambios en la ventana de entrenamiento y la exclusión del bloque de
+transición de 2020?
+
+El valor práctico de responder esta pregunta consiste en establecer si
+los modelos con calendario aportan una mejora suficientemente clara para
+apoyar la planificación diaria y semanal, o si los métodos de referencia
+ofrecen resultados comparables con menor complejidad. El estudio no
+documenta cuál es el procedimiento operativo que utiliza actualmente la
+Secretaría de Movilidad ni supone que la entidad haya adoptado estos
+pronósticos. Una eventual mejora podría aportar información para
+distribuir la atención a lo largo de la semana; una mejora no
+distinguible de la variabilidad muestral, o intervalos mal calibrados,
+sería una razón para no presentar el SARIMAX como una herramienta
+operativa validada.
+
+Como contexto local, Arango Uribe, Quiceno Rúa y Correa Álvarez (2026)
+documentan una base administrativa georreferenciada de 702.540
+incidentes viales de Medellín, con registros entre el 1 de enero de 2008
+y el 31 de agosto de 2025. Ese trabajo aporta información sobre la
+disponibilidad de datos locales, pero no desarrolla un ejercicio de
+pronóstico ni identifica de forma suficiente el tipo de vehículo para
+extender la serie específica de motocicletas utilizada aquí. Por eso se
+cita como contexto y no como uno de los estudios empíricos de pronóstico
+de la revisión de literatura (Arango Uribe, Quiceno Rúa, y Correa
+Álvarez 2026).
+
+\chapter{Objetivo general}\label{objetivo-general}
+
+Evaluar el desempeño predictivo de dos modelos SARIMAX semanales con
+regresores de calendario frente al ETS automático y al ingenuo
+estacional semanal para los conteos diarios de incidentes viales de
+motocicleta en Medellín, en horizontes de uno a catorce días, mediante
+validación de origen móvil y análisis de cobertura y sensibilidad.
+
+\chapter{Objetivos específicos}\label{objetivos-especuxedficos}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Caracterizar} la estructura temporal de los conteos diarios de
+  incidentes viales de motocicleta, incluyendo el patrón semanal, la
+  variación descriptiva por mes del año y el cambio observado alrededor
+  de marzo de 2020.
+\item
+  \textbf{Especificar} dos modelos SARIMAX semanales a partir de una
+  matriz documentada de once regresores del calendario colombiano,
+  mediante la identificación de la integración, estimación, selección y
+  diagnóstico de residuos.
+\item
+  \textbf{Comparar} la precisión predictiva de los dos SARIMAX frente al
+  ETS automático y al ingenuo estacional semanal, mediante validación de
+  origen móvil y métricas calculadas para horizontes de uno a catorce
+  días.
+\item
+  \textbf{Evaluar} la cobertura de los intervalos predictivos y la
+  sensibilidad de los resultados a la ventana de entrenamiento y a la
+  exclusión del bloque de transición de 2020, identificando el mayor
+  horizonte entre siete y catorce días que cumpla simultáneamente la
+  tolerancia de cinco puntos porcentuales para los niveles nominales del
+  80 \% y 95 \%.
+\item
+  \textbf{Implementar} el procedimiento de pronóstico en un repositorio
+  reproducible, un informe parametrizado y una aplicación local de
+  consulta.
+\end{enumerate}
+
+Los objetivos se corresponden con los resultados presentados en las
+secciones de datos y caracterización, solución del problema, validación
+e implementación. La Tabla~\ref{tbl-trazabilidad} resume esa relación
+para que cada objetivo tenga un producto verificable y cada bloque de
+resultados responda a un propósito del estudio.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Correspondencia entre objetivos específicos y productos
+verificables.}\label{tbl-trazabilidad}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Objetivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Producto verificable en el informe o repositorio
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Objetivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Producto verificable en el informe o repositorio
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Caracterizar la estructura temporal & Serie diaria construida, resúmenes
+por día de la semana, mes y año, y descripción del cambio de 2020. \\
+Especificar los SARIMAX & Matriz de once regresores de calendario,
+tablas de integración, identificación y refinamiento; especificaciones
+finales, diagnósticos residuales y resumen de atípicos. \\
+Comparar la precisión predictiva & Métricas globales y por horizonte
+para los cuatro métodos en ventanas expansiva y deslizante. \\
+Evaluar cobertura y sensibilidad & Coberturas por horizonte, horizonte
+máximo que cumple la tolerancia de cinco puntos porcentuales, contrastes
+Diebold--Mariano y comparación al excluir el bloque de transición. \\
+Implementar el procedimiento & Código modular, informe parametrizado y
+aplicación Shiny local. \\
+\end{longtable}
+
+\chapter{Marco teórico}\label{marco-teuxf3rico}
+
+El análisis combina transformación de escala, pruebas de integración,
+identificación de la dependencia temporal y regresores para representar
+cambios externos. La especificación se mantiene ligada a las decisiones
+que se implementan en las funciones del repositorio: no se incluyen
+métodos que luego no intervengan en la estimación.
+
+\section{Notación y operadores}\label{notaciuxf3n-y-operadores}
+
+La notación que se emplea en la solución y en la evaluación se resume en
+la Tabla~\ref{tbl-notacion}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Notación utilizada en el desarrollo metodológico y la
+evaluación predictiva.}\label{tbl-notacion}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Símbolo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definición
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Símbolo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definición
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\(Y_t\) & Conteo diario de incidentes en el instante \(t\). \\
+\(Z_t=T_\lambda(Y_t)\) & Serie después de la transformación Box--Cox. \\
+\(B\) & Operador de rezago: \(BZ_t=Z_{t-1}\). \\
+\(m\) & Periodo estacional; en la serie diaria, \(m=7\). \\
+\(\nabla=1-B\) & Diferencia regular. \\
+\(\nabla_m=1-B^m\) & Diferencia estacional de periodo \(m\). \\
+\(d,D\) & Órdenes de diferenciación regular y estacional. \\
+\(p,q,P,Q\) & Órdenes AR y MA regulares y estacionales. \\
+\(\varepsilon_t\) & Innovación del modelo, con media cero y varianza
+constante. \\
+\(X_t,\beta\) & Regresores asociados a intervenciones conocidas y sus
+coeficientes. \\
+\(T,b,\delta\) & Fecha del evento, retardo de respuesta y parámetro de
+propagación. \\
+\(S_t^{(T)},P_t^{(T)}\) & Funciones escalón y pulso en la fecha
+\(T\). \\
+\(\omega,\lambda_T\) & Magnitud del efecto y estadístico estandarizado
+para detectar un atípico en \(T\). \\
+\(AO,IO,LS,TC\) & Atípico aditivo, innovativo, cambio de nivel y cambio
+temporal. \\
+\(\gamma(k),\rho(k)\) & Autocovarianza y autocorrelación al rezago
+\(k\). \\
+\(\ell(\widehat\theta),K,n\) & Log-verosimilitud, número de parámetros y
+tamaño efectivo de muestra. \\
+\(h\) & Horizonte de pronóstico, en días desde el origen. \\
+\(\widehat Y_{t+h\mid t}\) & Pronóstico de \(Y_{t+h}\) construido con
+información disponible hasta \(t\). \\
+\(e_{t,h}\) & Error fuera de muestra: valor observado menos
+pronóstico. \\
+\(Q_t\) & Escalador estacional del MASE calculado con el entrenamiento
+del origen \(t\). \\
+\(MAE,RMSE,MASE,sMAPE\) & Métricas de error predictivo definidas en la
+sección de evaluación. \\
+\(d_t\) & Diferencia entre las pérdidas cuadráticas de dos modelos en
+una comparación DM. \\
+\(L(e)=e^2\) & Pérdida cuadrática utilizada en la prueba de
+Diebold--Mariano. \\
+\(\alpha\) & Nivel de significancia complementario al nivel nominal de
+cobertura \(1-\alpha\). \\
+\(p_{\mathrm{Holm}}\) & Valor p ajustado por el procedimiento de Holm
+para comparaciones múltiples. \\
+\end{longtable}
+
+Un proceso débilmente estacionario tiene media y varianza constantes y
+una covarianza que depende del rezago, no del tiempo calendario. Las
+diferencias eliminan componentes persistentes de nivel:
+\(\nabla Z_t=Z_t-Z_{t-1}\) y \(\nabla_m Z_t=Z_t-Z_{t-m}\). Para esta
+serie, la segunda operación compara cada observación con el mismo día de
+la semana anterior. La diferenciación se aplica solo cuando la evidencia
+de las pruebas y de la función de autocorrelación la respalda.
+
+\section{Transformación Box--Cox}\label{transformaciuxf3n-boxcox}
+
+Para \(y_t>0\), la transformación Box--Cox es
+
+\[
+T_\lambda(y_t)=
+\begin{cases}
+(y_t^\lambda-1)/\lambda, & \lambda\ne 0,\\
+\log(y_t), & \lambda=0.
+\end{cases}
+\]
+
+La estimación se hace mediante un perfil de verosimilitud construido
+sobre la muestra anterior al cambio candidato. Para cada \(\lambda\), se
+aplica la normalización por media geométrica y se calcula la suma de
+cuadrados residual \(S(\lambda)\) de un modelo AR auxiliar sobre la
+serie doblemente diferenciada, regular y estacional. El estadístico de
+perfil es
+
+\[
+G(\lambda)=n^*\log\left\{\frac{S(\lambda)}{S(\widehat\lambda)}\right\},
+\]
+
+con \(n^*\) igual al tamaño efectivo de la regresión auxiliar. Al nivel
+del 5 \%, los valores compatibles satisfacen
+\(G(\lambda)\leq\chi^2_{1,0.95}\). Además del intervalo de
+compatibilidad, se revisa si \(\lambda=1\) es admisible, si los órdenes
+del AR auxiliar modifican la conclusión y si la dispersión de las
+diferencias es parecida en las dos mitades de la muestra de referencia.
+En el análisis con la muestra completa, la transformación seleccionada
+se aplica a toda la serie y el parámetro queda documentado como parte de
+esa especificación (Box y Cox 1964). En la validación de origen móvil,
+el parámetro se estima de nuevo con el entrenamiento de cada origen; no
+se traslada a los orígenes un valor calculado con observaciones futuras.
+
+\section{Integración regular y
+estacional}\label{integraciuxf3n-regular-y-estacional}
+
+La integración se estudia por separado para el ciclo semanal y para la
+persistencia regular. La prueba HEGY examina las raíces estacionales;
+ADF contrasta una raíz unitaria regular y KPSS utiliza como hipótesis
+nula la estacionariedad. La ACF y la PACF complementan las pruebas al
+mostrar la persistencia y la estructura de dependencia. Estas
+herramientas no se tratan como si fueran pruebas equivalentes: tienen
+hipótesis nulas distintas y pueden producir señales contrapuestas
+(Dickey y Fuller 1979; Kwiatkowski et~al. 1992; Hylleberg et~al. 1990).
+
+Para la parte estacional, HEGY descompone las raíces correspondientes a
+las frecuencias del ciclo y el contraste conjunto considera como
+hipótesis nula la presencia de raíces estacionales. En la aplicación se
+utilizó constante y dummies estacionales; una especificación con
+tendencia se conservó como sensibilidad. El número de rezagos aumentados
+se seleccionó por BIC. Un valor p pequeño lleva a rechazar la hipótesis
+de raíces estacionales y, por tanto, favorece no diferenciar
+estacionalmente. La ACF se revisó en los múltiplos del periodo semanal,
+pero una persistencia en esos rezagos no sustituye por sí sola el
+contraste HEGY (Hylleberg et~al. 1990).
+
+En esta serie, el contraste conjunto HEGY rechazó la hipótesis nula de
+raíces estacionales, mientras que la ACF mostró persistencia en los
+múltiplos semanales. La discrepancia se dejó documentada y se conservó
+inicialmente \(D=0\). La comparación posterior con candidatos de \(D=1\)
+no ofreció un diagnóstico residual adecuado, por lo que el modelo
+operativo mantuvo \(D=0\). Esta decisión no significa que la ACF no
+mostrara estructura semanal: esa estructura también se representa
+mediante los términos estacionales AR o MA y los regresores de
+calendario.
+
+La parte regular se examinó sobre la serie transformada y con el
+tratamiento previo de la intervención conocida. La prueba ADF incluyó
+constante y seleccionó sus rezagos por BIC. Su hipótesis nula es una
+raíz unitaria; se rechaza cuando el estadístico es más negativo que el
+valor crítico correspondiente (Dickey y Fuller 1979). La KPSS se utilizó
+como contraste complementario: su hipótesis nula es estacionariedad en
+nivel, no estacionariedad estacional (Kwiatkowski et~al. 1992). La ACF
+se revisó en los primeros rezagos; la PACF se utilizó como apoyo para
+reconocer dependencia autorregresiva, no como sustituto de los
+contrastes.
+
+Los resultados iniciales fueron contradictorios: ADF rechazó la raíz
+unitaria (estadístico \(-4.251\) frente a un valor crítico de
+\(-2.860\)), pero KPSS rechazó la estacionariedad (estadístico \(4.583\)
+frente a un valor crítico de \(0.463\)), y la ACF mantuvo
+autocorrelaciones positivas. Por eso, la primera decisión \(d=0\) fue
+provisional. No se afirma que KPSS haya rechazado estacionariedad
+estacional: se aplicó como prueba de estacionariedad en nivel.
+
+La elección final de \(d\) se resolvió mediante una comparación
+posterior de las dos estructuras SARIMAX candidatas, con \(D=0\) y la
+misma matriz de regresores. Las versiones con \(d=0\) obtuvieron AIC y
+BIC menores: la diferencia de AIC fue de aproximadamente 11,6 a 11,8
+puntos y la de BIC, de 5,8 a 6,0 puntos. Sin embargo, fallaron la
+revisión de Ljung--Box al rezago 7 (valores p mínimos de \(0.0388\) y
+\(0.0392\)). Las versiones con \(d=1\) pasaron esa revisión (valores p
+mínimos de \(0.0670\) y \(0.0665\)). Se adoptó \(d=1\) priorizando la
+adecuación residual, aunque los criterios de información favorecieran
+las versiones con \(d=0\). Así, la decisión final no se atribuye a que
+ADF y KPSS coincidieran: se tomó después de la comparación diagnóstica
+de candidatos.
+
+En los gráficos de ACF y PACF se utiliza como referencia aproximada la
+banda \(\pm1.96/\sqrt{n}\), donde \(n\) es el número de observaciones de
+la serie examinada. En esta aplicación, la diferenciación final es
+regular (\(d=1\)) y no estacional (\(D=0\)); el ciclo semanal se
+representa mediante los componentes estacionales de los modelos y los
+regresores de calendario.
+
+\section{Identificación y modelo
+SARIMA}\label{identificaciuxf3n-y-modelo-sarima}
+
+La ACF mide la correlación entre observaciones separadas por un rezago y
+la PACF mide la asociación restante tras controlar los rezagos
+intermedios. Sus patrones orientan la propuesta de órdenes AR y MA. La
+EACF aporta una matriz de símbolos: se buscan triángulos de celdas no
+significativas y se conservan los vértices no dominados que cumplen la
+cobertura mínima establecida. Así, la EACF restringe directamente los
+pares regulares \((p,q)\). En paralelo, las señales de ACF y PACF en los
+rezagos estacionales \((m,2m,3m)\) limitan \((P,Q)\). La lista
+resultante ---que puede revisarse y corregirse manualmente--- es la
+única que pasa a la comparación de criterios.
+
+Una representación SARIMA multiplicativa con intervención es
+
+\[
+Z_t=X_t^{\mathsf T}\beta+n_t,
+\]
+
+\[
+\phi(B)\Phi(B^m)(1-B)^d(1-B^m)^D n_t
+=\theta(B)\Theta(B^m)\varepsilon_t,
+\]
+
+donde \(n_t\) es el error SARIMA. Los polinomios regulares y
+estacionales describen la dependencia de corto plazo y la que aparece en
+múltiplos del periodo semanal (Brockwell y Davis 2016). Antes de
+comparar modelos se decide la constante o deriva. Con \(d+D\geq2\) no se
+incluye por defecto, porque impondría una tendencia polinómica de grado
+al menos dos en niveles. Si \(d+D<2\), se evalúa el error estándar de la
+media de la serie diferenciada con \(h=s+1\); si el factor estimado no
+es positivo, se recurre al estadístico \(t\) de la constante en el
+modelo de referencia y se incluye solo si \(|t|>2\). La decisión se
+repite después de ajustar los atípicos preliminares, porque los órdenes
+de integración pueden cambiar. La estimación se realiza por máxima
+verosimilitud solo para los ganadores de AIC y BIC, después de calcular
+los criterios CSS sobre una muestra común. La selección se ordena por
+BIC,
+
+\[
+\operatorname{AIC}=-2\ell(\widehat\theta)+2K,\qquad
+\operatorname{BIC}=-2\ell(\widehat\theta)+K\log(n),
+\]
+
+con AIC y AICc como medidas complementarias (Schwarz 1978). En la
+comparación CSS, \(K\) incluye los parámetros dinámicos y regresores
+comunes; cuando la respuesta de intervención es gradual también se
+cuenta el parámetro \(\delta\), estimado por perfil. Estos criterios se
+comparan únicamente entre candidatos con la misma muestra efectiva,
+transformación, diferenciación y regresores.
+
+\section{Intervenciones conocidas}\label{intervenciones-conocidas}
+
+Cuando la fecha de un evento se conoce, su efecto se representa mediante
+una función indicadora y se estima junto con el ruido ARIMA. Se
+consideran cuatro respuestas: escalón (cambio abrupto permanente), pulso
+(cambio abrupto de un periodo), escalón filtrado (efecto gradual
+permanente) y pulso filtrado (efecto gradual temporal). Para las dos
+respuestas graduales, \(0<\delta<1\) controla la velocidad de
+propagación; el retardo \(b\) se fija en cero en esta aplicación. Las
+especificaciones se comparan con un modelo sin intervención, manteniendo
+fija la dinámica del ruido identificada antes del evento. Los parámetros
+de la respuesta y del ruido se estiman por máxima verosimilitud sobre la
+muestra completa; la selección entre formas utiliza AICc, contando
+\(\delta\) como parámetro adicional cuando corresponde (Box y Tiao
+1975).
+
+Con \(k=t-T-b\), las funciones de respuesta consideradas son
+
+\[
+S_t^{(T)}=\mathbb{1}(t\geq T),\qquad
+P_t^{(T)}=\mathbb{1}(t=T),
+\]
+
+\[
+G_t^{(T)}=\frac{1-\delta^{k+1}}{1-\delta}\mathbb{1}(k\geq0),\qquad
+C_t^{(T)}=\delta^k\mathbb{1}(k\geq0).
+\]
+
+El modelo para comparar las respuestas es
+\(Z_t=X_t^{\mathsf T}\beta+N_t\), donde \(N_t\) sigue la estructura
+SARIMA. La función escalón representa un cambio que permanece; el pulso
+afecta solo el instante del evento; \(G_t^{(T)}\) acumula el efecto
+gradualmente y lo mantiene; \(C_t^{(T)}\) produce una respuesta inicial
+que decae. Antes de comparar estas formas se identifica la dinámica del
+ruido con los datos anteriores al evento. Luego, cada respuesta se
+estima conjuntamente con ese ruido en la muestra completa. Esta
+separación reduce el riesgo de confundir un cambio conocido de nivel con
+una raíz unitaria.
+
+\section{Observaciones atípicas y
+diagnóstico}\label{observaciones-atuxedpicas-y-diagnuxf3stico}
+
+Se distinguen cuatro tipos de atípicos: aditivo (AO), que afecta una
+observación; innovativo (IO), cuyo efecto se propaga mediante la
+dinámica ARIMA; cambio de nivel (LS), que persiste desde una fecha; y
+cambio temporal (TC), cuyo efecto decae. La detección se hace con el
+modelo que ya contiene la intervención conocida y con estadísticos
+estandarizados; el umbral es 3,5. El procedimiento localiza candidatos,
+construye sus regresores, estima conjuntamente los efectos y descarta
+los que no conservan evidencia suficiente. Se ejecuta una ronda
+principal; dentro de ella, los ciclos de localización y reestimación se
+limitan a cuatro iteraciones cada uno (Chen y Liu 1993).
+
+Para una fecha candidata \(T\), las formas básicas se representan como
+\(AO_t=\omega P_t^{(T)}\), \(LS_t=\omega S_t^{(T)}\) y
+\(TC_t=\omega\delta^{t-T}S_t^{(T)}\). El atípico innovativo introduce un
+choque en la innovación, cuyo efecto se propaga según la función de
+respuesta del modelo ARIMA. La detección se realiza con el modelo que ya
+contiene la intervención conocida, de modo que sus efectos no se
+confundan con atípicos. Se evalúan AO, IO, LS y TC con umbral 3,5. La
+búsqueda se ejecuta en una ronda principal; dentro de ella, los ciclos
+de localización y reestimación se limitan a cuatro iteraciones cada uno.
+Los efectos candidatos se estiman conjuntamente y se descartan los que
+no mantienen significancia. La estimación final incorpora
+simultáneamente la intervención y los atípicos retenidos.
+
+La condición de causalidad exige que las raíces del polinomio AR estén
+fuera del círculo unitario; la invertibilidad exige lo mismo para las
+raíces MA. La prueba de Ljung--Box contrasta la ausencia de
+autocorrelación residual conjunta hasta un rezago \(h\):
+
+\[
+Q(h)=n(n+2)\sum_{k=1}^{h}\frac{r_k^2}{n-k}.
+\]
+
+La detección de un atípico desconocido se basa en los estadísticos
+estandarizados para AO, IO, LS y TC. El procedimiento de Chen--Liu
+alterna detección, ajuste de la serie y reestimación conjunta de los
+parámetros y efectos (Chen y Liu 1993). En este trabajo, la detección se
+ejecuta con el orden SARIMA fijado; no vuelve a seleccionar modelos.
+
+\section{Evaluación predictiva fuera de
+muestra}\label{evaluaciuxf3n-predictiva-fuera-de-muestra}
+
+La validación de origen móvil fija una fecha de origen, estima con los
+datos disponibles hasta ese día y pronostica los siguientes \(h\) días.
+El proceso se repite avanzando el origen un día. Para cada horizonte se
+registran el error \(e_{t,h}=Y_{t+h}-\widehat{Y}_{t+h|t}\), el RMSE y el
+error absoluto medio escalado (MASE). En frecuencia diaria y periodo
+semanal \(s=7\), el escalador de cada origen se calcula solo con su
+entrenamiento: \(Q_t=(n_t-s)^{-1}\sum_{i=s+1}^{n_t}|Y_i-Y_{i-s}|\). Así,
+el MASE es el error absoluto dividido por la precisión del pronóstico
+ingenuo estacional en esa ventana (Hyndman y Koehler 2006).
+
+La cobertura empírica de un intervalo nominal \(1-\alpha\) es la
+proporción de pronósticos para los que \(Y_{t+h}\) queda entre los
+límites inferior y superior. Se calcula por modelo y horizonte para los
+niveles del 80 \% y 95 \%. La comparación con el nivel nominal evalúa si
+la incertidumbre declarada está calibrada; una tolerancia descriptiva de
+cinco puntos porcentuales se fija antes de revisar los resultados y no
+se interpreta como un contraste de hipótesis.
+
+La prueba de Diebold--Mariano contrasta la igualdad de la pérdida
+predictiva esperada de dos métodos: \(H_0:E(d_t)=0\), donde
+\(d_t=L(e_{1,t})-L(e_{2,t})\) y \(L(e)=e^2\). Por tanto, el contraste
+implementado utiliza pérdida cuadrática (diferencia de errores
+cuadrados), no pérdida absoluta ni pérdida escalada. La varianza de la
+diferencia se estima mediante HAC/Newey--West, respetando las distancias
+entre orígenes, y se aplica la corrección Harvey--Leybourne--Newbold
+(HLN) para muestras finitas y horizontes con errores solapados (Diebold
+y Mariano 1995; Harvey, Leybourne, y Newbold 1997). Los contrastes se
+calculan por ventana, bloque temporal y horizonte para los seis pares
+posibles entre los cuatro candidatos. Los valores p se ajustan por Holm
+dentro de cada combinación de ventana y bloque. No rechazar \(H_0\) no
+demuestra igualdad: puede reflejar baja potencia, especialmente con un
+máximo de 25 orígenes por bloque y horizonte.
+
+El análisis de sensibilidad modifica dos dimensiones: ventana expansiva
+frente a una ventana deslizante fija de 730 días, y exclusión del bloque
+de orígenes denominado ``Transición de restricciones 2020'\,'. Este
+bloque contiene 25 orígenes (09/03/2020--02/04/2020) y sus fechas
+objetivo abarcan 10/03/2020--16/04/2020. La exclusión se aplica a ese
+bloque de orígenes completo; no significa eliminar todas las
+observaciones ni todos los pronósticos cuya fecha objetivo cae en 2020.
+Las métricas y las pruebas DM se recalculan por separado para ambas
+ventanas. Estas comparaciones permiten valorar la sensibilidad a la
+longitud del entrenamiento y al subperiodo evaluado. \# Revisión de
+literatura
+
+\section{Propósito y alcance}\label{propuxf3sito-y-alcance}
+
+Esta revisión reúne evidencia sobre el pronóstico temporal de conteos de
+siniestros viales y, como referencia metodológica complementaria, de
+volúmenes de tráfico. Se examinan la dependencia temporal de los
+conteos, el uso de modelos SARIMA/SARIMAX y modelos específicos para
+datos de conteo, la incorporación de variables de calendario o
+exposición y las métricas de evaluación reportadas. El conjunto
+comprende ocho estudios empíricos: siete sobre siniestralidad vial y uno
+sobre volumen diario de tráfico, que se identifica expresamente como
+referente metodológico y no como evidencia directa de pronóstico de
+siniestros.
+
+\section{Estrategia de búsqueda y criterios de
+selección}\label{estrategia-de-buxfasqueda-y-criterios-de-selecciuxf3n}
+
+La búsqueda bibliográfica exploratoria se cerró el 3 de noviembre de
+2026. Se consultaron buscadores académicos, PubMed y portales
+editoriales o repositorios de revistas, entre ellos
+Elsevier/ScienceDirect, SAGE, Springer Nature y MDPI. También se
+revisaron las referencias de los artículos pertinentes. Se emplearon
+cadenas temáticas relacionadas con \emph{traffic crash}, \emph{road
+traffic accident}, \emph{road injury}, \emph{crash count}, \emph{time
+series}, \emph{forecasting}, ARIMA, SARIMA, SARIMAX, INAR, \emph{daily
+traffic count}, \emph{traffic volume}, \emph{holiday} y \emph{holiday
+effects}.
+
+Se incluyeron estudios que modelaran o pronosticaran frecuencias o
+conteos temporales de siniestros, colisiones, lesiones o fatalidades;
+que utilizaran modelos de series de tiempo o modelos de conteo con
+dependencia temporal; que tuvieran metadatos bibliográficos
+verificables; y que reportaran al menos una medida cuantitativa de
+desempeño, ajuste o error. Se dio prioridad a los errores fuera de
+muestra. Se excluyeron trabajos puramente transversales o espaciales,
+fuentes sin procedencia verificable y estudios que no aportaran
+información sobre conteos, estructura temporal, pronóstico o evaluación.
+Cools et al.~(2009) se incorporó como referente adicional porque estudia
+el volumen diario de tráfico y los efectos de días de semana y festivos,
+aunque no analiza siniestros (Cools, Moons, y Wets 2009).
+
+\section{Síntesis temática}\label{suxedntesis-temuxe1tica}
+
+\subsection{Dependencia temporal y naturaleza de los conteos
+viales}\label{dependencia-temporal-y-naturaleza-de-los-conteos-viales}
+
+Cai y Di (2023) proponen un modelo de series de tiempo para conteos con
+distribución binomial negativa, aplicado a colisiones diarias en un
+tramo de autopista. Incorporan festivos, velocidad, flujo vehicular,
+proporción de camiones y condiciones climáticas, y comparan el modelo
+con SVR y una red neuronal mediante pronósticos de un día adelante con
+origen móvil. El modelo binomial negativo obtiene los menores errores
+medios en las dos ubicaciones analizadas. Sin embargo, los autores
+discuten las limitaciones de ARIMA para datos enteros sin reportar
+resultados numéricos de ese modelo, y el artículo presenta diferencias
+entre el resumen y la sección de datos sobre ubicación, periodos y
+partición de la muestra. Por ello, se toma como referente de modelación
+de conteos y covariables, no como comparación concluyente frente a ARIMA
+(Cai y Di 2023).
+
+Brijs, Karlis y Wets (2008) estudian conteos diarios de colisiones en
+vías principales de tres ciudades neerlandesas durante 2001. Aunque la
+dependencia serial es baja y la autocorrelación en el rezago siete no
+resulta significativa, incorporar un término autorregresivo mejora el
+ajuste frente a regresiones de Poisson: el AIC disminuye entre ocho y
+once puntos, según la especificación. Los autores advierten que ignorar
+la correlación serial puede subestimar la incertidumbre y señalan que
+los indicadores del día de la semana pueden servir como aproximación
+cuando no se dispone de exposición al tráfico (Brijs, Karlis, y Wets
+2008).
+
+\subsection{Estacionalidad y variables
+explicativas}\label{estacionalidad-y-variables-explicativas}
+
+Cools, Moons y Wets (2009) analizan el volumen diario de tráfico en
+autopistas belgas, no los siniestros. Incorporan indicadores de festivos
+y días de la semana en modelos SARIMAX y ARIMAX. El efecto de los
+festivos depende del tipo de vía: resulta significativo en la autopista
+utilizada principalmente por desplazamientos laborales, pero no en la de
+viajes de ocio. En una partición 75/25, ARIMAX obtiene mejores
+resultados de pronóstico y las pruebas de Friedman y Wilcoxon encuentran
+diferencias en MAPE en la mayoría de los casos (Cools, Moons, y Wets
+2009).
+
+Srikummoon et al.~(2026) pronostican remisiones hospitalarias mensuales
+por accidentes de motocicleta en Chiang Mai. Seleccionan un
+SARIMA((0,1,2)(1,0,1)\_\{12\}) para la serie de motocicletas y lo
+evalúan durante 24 meses posteriores a diciembre de 2022. Reportan MAE,
+RMSE, MAPE y cobertura del intervalo del 95 \%, y examinan cambios en la
+precisión al modificar la ventana de entrenamiento y excluir periodos
+asociados con cambios estructurales. Es el estudio más directamente
+relacionado con motocicletas, aunque su frecuencia es mensual y su
+respuesta corresponde a remisiones hospitalarias, no a incidentes
+diarios registrados por una autoridad vial (Srikummoon et~al. 2026).
+
+En carreteras rurales de Irán, Nassiri et al.~(2023a) encuentran que
+SARIMAX con flujo vehicular y velocidad media supera las versiones
+univariadas ARIMA y SARIMA. Para la serie de accidentes fatales,
+reportan MAPE fuera de muestra de 5,61 \% con SARIMAX y 11,29 \% con
+SARIMA (Nassiri, Mohammadpour, y Dahaghin 2023a). En un trabajo
+relacionado, Nassiri et al.~(2023b) comparan Random Forest y SARIMA para
+fatalidades mensuales; Random Forest obtiene MAPE de 2,6 frente a 5,7
+del mejor SARIMA con regresor (Nassiri, Mohammadpour, y Dahaghin 2023b).
+
+\subsection{Comparación del desempeño entre
+modelos}\label{comparaciuxf3n-del-desempeuxf1o-entre-modelos}
+
+Gavrilov et al.~(2026) estudian una serie diaria de accidentes
+registrados por la policía en la República Checa. Comparan un SARIMA con
+un híbrido SARIMA-LSTM mediante pronósticos de un paso con origen móvil.
+El SARIMA base alcanza RMSE de 81,53 y MAPE de 33,24 \%; el híbrido no
+lo mejora. El estudio no incorpora festivos ni flujo vehicular y no
+reporta intervalos de predicción (Gavrilov, Hrubeš, y Pelikán 2026).
+
+Gorzelanczyk et al.~(2023) comparan quince métodos de promedios móviles
+y suavizamiento exponencial con siete series anuales separadas por día
+de la semana en Polonia. Los escenarios consideran periodos con y sin
+pandemia y reportan MAPE entre 1,64 \% y 38,74 \%. No se trata de una
+secuencia diaria consecutiva y el estudio no compara estos métodos con
+SARIMA ni incorpora festivos como regresores (Gorzelanczyk et~al. 2023).
+
+\section{Comparación de los
+estudios}\label{comparaciuxf3n-de-los-estudios}
+
+La Tabla~\ref{tbl-estudios} resume los datos, métodos, horizontes,
+métricas y resultados principales. Cuando una publicación no reporta una
+medida o un horizonte de pronóstico, se señala expresamente.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Comparación de los estudios empíricos incluidos en la
+revisión.}\label{tbl-estudios}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Fuente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Datos y frecuencia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Método y horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Métricas y resultado principal
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Fuente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Datos y frecuencia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Método y horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Métricas y resultado principal
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Cai y Di (2023) & Conteos diarios de colisiones en autopista, derivados
+de registros horarios. & Modelo binomial negativo con estructura
+temporal y covariables; comparación con SVR y red neuronal. Pronóstico
+de un día con origen móvil. & Errores medios de 0,70 y 0,72
+accidentes/día para el modelo binomial negativo en las dos ubicaciones;
+no se reportan métricas numéricas de ARIMA. El artículo presenta
+inconsistencias internas sobre ubicación y periodos. \\
+Brijs, Karlis y Wets (2008) & Conteos diarios de colisiones en tres
+ciudades de Países Bajos. & Modelo INAR(1)-Poisson con covariables
+frente a regresiones de Poisson y binomial negativa. No reporta
+horizonte fuera de muestra. & Análisis dentro de muestra; el AIC
+disminuye entre 8 y 11 puntos al incorporar dependencia serial. No
+reporta error de pronóstico. \\
+Cools, Moons y Wets (2009) & Volumen diario de tráfico en dos autopistas
+belgas. & SARIMA, ARIMAX y SARIMAX con días de semana y festivos;
+partición 75/25. & MAPE de prueba entre 7,12 \% y 10,07 \% según vía y
+método; ARIMAX destaca en la comparación. Es un referente de tráfico, no
+de siniestros. \\
+Srikummoon et al.~(2026) & Remisiones hospitalarias mensuales por
+accidentes de motocicleta y total de accidentes en Chiang Mai. & SARIMA;
+24 meses de evaluación después de diciembre de 2022. Sensibilidad a
+ventana y cambios estructurales. & Para motocicletas: MAE 16,15; RMSE
+17,16; MAPE 212,1 \%; cobertura 95 \% de 91,67 \%. El MAPE elevado
+ilustra la dificultad de métricas porcentuales con conteos bajos. \\
+Nassiri et al.~(2023a) & Conteos mensuales de accidentes totales y
+fatales en carreteras rurales de Irán; 55 meses de entrenamiento y 10 de
+prueba. & ARIMA, ARIMAX, SARIMA y SARIMAX con flujo y velocidad. & Para
+fatalidades, MAPE fuera de muestra: ARIMA 17,67 \%, ARIMAX 8,38 \%,
+SARIMA 11,29 \% y SARIMAX 5,61 \%. \\
+Nassiri et al.~(2023b) & Fatalidades mensuales en carreteras
+interurbanas de Irán; 55 meses de entrenamiento y 10 de prueba. & Random
+Forest con flujo, año y mes frente a SARIMA con regresor. & MAPE de 2,6
+para Random Forest y 5,7 para el mejor SARIMA con regresor. \\
+Gavrilov et al.~(2026) & 5.113 conteos diarios de accidentes en la
+República Checa, 2010--2023. & SARIMA sobre logaritmo del conteo frente
+a SARIMA-LSTM; pronóstico de un paso con origen móvil durante 2023. &
+SARIMA: RMSE 81,53 y MAPE 33,24 \%. El híbrido no lo mejora; no reporta
+intervalos. \\
+Gorzelanczyk et al.~(2023) & Accidentes viales en siete series anuales
+separadas por día de la semana, Polonia. & Quince métodos M1--M15 de
+promedios móviles y suavizamiento exponencial; escenarios con y sin
+pandemia. & MAPE entre 1,64 \% y 38,74 \%. No es una secuencia diaria
+consecutiva y no se compara con SARIMA. \\
+\end{longtable}
+
+\section{Calibración de la magnitud del
+error}\label{calibraciuxf3n-de-la-magnitud-del-error}
+
+Ninguno de los ocho estudios reporta MASE, por lo que sus resultados no
+se pueden comparar directamente con el MASE de este trabajo. En series
+mensuales agregadas a escala nacional, los errores relativos reportados
+son menores: Nassiri et al.~(2023a) obtienen 5,61 \% de MAPE para
+SARIMAX y 11,29 \% para SARIMA en fatalidades; Nassiri et al.~(2023b)
+reportan 5,7 \% para el mejor SARIMA con regresor. En el referente
+diario más cercano por frecuencia, Gavrilov et al.~(2026), el MAPE es
+33,24 \% y el RMSE 81,53 accidentes por día. Estas cifras son
+contextuales y no una meta directa para Medellín, porque cambian la
+escala, la frecuencia y las características de la serie.
+
+El MAPE también puede ser engañoso cuando los conteos son bajos:
+Srikummoon et al.~(2026) reportan 212,1 \% para remisiones por
+motocicleta pese a un MAE de 16,15 remisiones mensuales. Cai y Di (2023)
+presentan errores medios de 0,70 y 0,72 accidentes por día en un tramo
+con conteos bajos; Cools et al.~(2009) reportan MAPE de tráfico, no de
+siniestros; y Gorzelanczyk et al.~(2023) analizan series anuales
+separadas por día de la semana. Las métricas deben interpretarse
+teniendo en cuenta esas diferencias.
+
+En materia de intervalos, Srikummoon et al.~(2026) es la única fuente
+revisada que informa cobertura empírica. Para el nivel nominal del 95
+\%, obtiene 91,67 \% en la serie de motocicletas y 95,83 \% en el total
+de remisiones; al cambiar la ventana, las coberturas se sitúan entre
+81,25 \% y 95,00 \%.
+
+\section{Brecha de investigación e implicaciones para este
+trabajo}\label{brecha-de-investigaciuxf3n-e-implicaciones-para-este-trabajo}
+
+La literatura muestra que los conteos de siniestros pueden presentar
+dependencia temporal y patrones periódicos, y que tanto los modelos de
+series de tiempo como los modelos específicos para conteos permiten
+representar parte de esa estructura. Las variables de calendario y de
+exposición pueden aportar información, pero su utilidad depende del
+contexto y de la disponibilidad de valores futuros. Los resultados no
+identifican una familia universalmente superior: SARIMAX supera
+versiones univariadas en Nassiri et al.~(2023a), ARIMAX destaca en el
+estudio de volumen de tráfico de Cools et al.~(2009), Random Forest
+supera a SARIMA en Nassiri et al.~(2023b), mientras que el híbrido
+SARIMA-LSTM no mejora al SARIMA en Gavrilov et al.~(2026).
+
+La evaluación también presenta vacíos. Solo dos de los ocho estudios
+realizan pronósticos con origen móvil y ambos lo hacen a un paso;
+ninguno desglosa el error por horizontes múltiples. Solo Srikummoon et
+al.~(2026) calcula cobertura empírica de intervalos. Ninguno de los
+trabajos incluye el ingenuo estacional como referente. El contraste
+formal de precisión de Cools et al.~(2009) corresponde a volumen de
+tráfico, no a siniestros. Ninguno aborda específicamente el conteo
+diario de incidentes viales de motocicleta en Medellín.
+
+Este proyecto se ubica en esa brecha al comparar dos modelos SARIMAX
+semanales con regresores del calendario colombiano frente al ETS
+automático y al ingenuo estacional semanal, para horizontes de uno a
+catorce días. La comparación utiliza orígenes móviles comunes, reporta
+MASE y RMSE por horizonte, evalúa coberturas nominales del 80 \% y 95
+\%, aplica contrastes Diebold--Mariano y examina sensibilidad a la
+ventana de entrenamiento y al bloque de transición de 2020. El interés
+no es presuponer que SARIMAX sea superior, sino establecer en qué
+condiciones su desempeño se distingue de los referentes y qué
+limitaciones tiene la incertidumbre reportada.
+
+\chapter{Solución del problema}\label{soluciuxf3n-del-problema}
+
+\section{Datos y comportamiento de la
+serie}\label{datos-y-comportamiento-de-la-serie}
+
+La información original contiene los registros de incidentes viales de
+motocicleta. Para construir la serie se conserva una observación por
+cada combinación única de radicado y fecha del incidente. Luego se
+completa el calendario diario, de manera que los días sin registros
+queden representados con un conteo igual a cero. La frecuencia se
+mantiene diaria y el periodo estacional se fija en siete observaciones
+para representar el patrón semanal.
+
+El archivo utilizado procede de la ficha oficial
+\href{https://medata.app.medellin.gov.co/node/16625}{Incidentes Viales
+con Motos de MEData}, publicada por la Secretaría de Movilidad de
+Medellín. La ficha describe registros anuales de incidentes en los que
+intervienen motocicletas y define el incidente como un evento
+involuntario asociado a un vehículo en movimiento que ocasiona daños y
+afecta la circulación. El archivo local utilizado contiene 223.439
+registros válidos. Después de eliminar 52.726 duplicados quedan 170.713
+combinaciones únicas de radicado y fecha, distribuidas en 2.435 días
+consecutivos, entre el 1 de enero de 2015 y el 31 de agosto de 2021. La
+reconstrucción se basa en la combinación de esos dos campos; por ello,
+la unidad de conteo utilizada en este informe es la combinación única de
+radicado y fecha, y no una afirmación sobre el número de personas
+lesionadas o de vehículos involucrados.
+
+La tabla resume la lectura y depuración de los registros. El calendario
+completo permite comparar días de la semana sin confundir la frecuencia
+diaria con una agregación semanal.
+
+\begin{longtable}[]{@{}ll@{}}
+\caption{Resumen de la lectura y construcción de la serie
+diaria.}\tabularnewline
+\toprule\noalign{}
+Medida & Valor \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Medida & Valor \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Registros en el archivo & 223439 \\
+Registros con radicado y fecha validos & 223439 \\
+Combinaciones unicas de radicado y fecha & 170713 \\
+Duplicados eliminados & 52726 \\
+Dias calendario & 2435 \\
+Primer dia & 2015-01-01 \\
+Ultimo dia & 2021-08-31 \\
+Media diaria & 70.1080082135524 \\
+Desviacion estandar diaria & 19.0153312906182 \\
+Minimo diario & 8 \\
+Maximo diario & 140 \\
+\end{longtable}
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{analisis_incidentes_motocicleta_files/figure-pdf/fig-serie-original-1.pdf}}
+
+}
+
+\caption{\label{fig-serie-original}Conteo diario de incidentes de
+motocicleta. La línea vertical indica la fecha de la intervención
+considerada.}
+
+\end{figure}%
+
+\begin{longtable}[]{@{}lr@{}}
+\caption{Promedio de incidentes según el día de la
+semana.}\tabularnewline
+\toprule\noalign{}
+Día de la semana & Media diaria \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Día de la semana & Media diaria \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+domingo & 51.83 \\
+lunes & 70.95 \\
+martes & 75.24 \\
+miercoles & 73.72 \\
+jueves & 73.84 \\
+viernes & 74.97 \\
+sabado & 70.22 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lr@{}}
+\caption{Media diaria por mes del año, agregada sobre el periodo
+observado.}\tabularnewline
+\toprule\noalign{}
+Mes & Media diaria \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Mes & Media diaria \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+enero & 62.88 \\
+febrero & 77.41 \\
+marzo & 68.10 \\
+abril & 60.41 \\
+mayo & 67.41 \\
+junio & 68.30 \\
+julio & 70.93 \\
+agosto & 74.84 \\
+septiembre & 77.39 \\
+octubre & 74.34 \\
+noviembre & 70.60 \\
+diciembre & 71.01 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}lrrl@{}}
+\caption{Media diaria por año y número de días
+disponibles.}\tabularnewline
+\toprule\noalign{}
+anio & Media diaria & Dias\_observados & Periodo \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+anio & Media diaria & Dias\_observados & Periodo \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2015 & 74.62 & 365 & Año completo \\
+2016 & 78.13 & 366 & Año completo \\
+2017 & 74.11 & 365 & Año completo \\
+2018 & 67.55 & 365 & Año completo \\
+2019 & 73.44 & 365 & Año completo \\
+2020 & 55.05 & 366 & Año completo \\
+2021 & 66.75 & 243 & Año parcial \\
+\end{longtable}
+
+Los promedios por día de la semana permiten observar una pauta semanal y
+respaldan el periodo estacional de siete días. El domingo registra el
+menor promedio, mientras que los valores más altos se concentran en los
+días laborales. La tabla por mes resume la variación dentro del ciclo
+anual y se interpreta de forma descriptiva; no se utiliza para imponer
+una segunda estacionalidad al modelo. La tabla por año permite observar
+cambios de nivel entre años. El 2021 se identifica como periodo parcial
+porque la serie termina en agosto. La identificación del modelo se
+concentra en la dependencia semanal, que es la frecuencia usada en la
+validación.
+
+\section{Transformación Box--Cox}\label{transformaciuxf3n-boxcox-1}
+
+La variabilidad de una serie de conteos puede aumentar con su nivel.
+Para estabilizarla se utiliza la transformación Box--Cox. En la etapa de
+modelación con la muestra completa, el parámetro se estima mediante un
+perfil de verosimilitud en el periodo anterior a la intervención. En la
+validación de origen móvil, en cambio, el parámetro se vuelve a estimar
+dentro del entrenamiento disponible en cada origen, para evitar utilizar
+información futura. La transformación aplicada es
+
+\[
+T_{\lambda}(y_t)=
+\begin{cases}
+\dfrac{y_t^{\lambda}-1}{\lambda}, & \lambda\ne 0,\\[6pt]
+\log(y_t), & \lambda=0.
+\end{cases}
+\]
+
+El perfil compara diferentes valores de (\lambda) a partir de una
+estructura autorregresiva auxiliar (Box y Cox 1964). La tabla muestra el
+máximo, su intervalo de compatibilidad y la regla utilizada para escoger
+el parámetro final.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1517}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0345}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0759}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0759}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0759}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1517}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1517}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0759}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1172}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0897}}@{}}
+\caption{Resumen del perfil de verosimilitud de
+Box--Cox.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+muestra
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_auxiliar
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_efectivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_hat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_min\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_max\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+G\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_usado
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+muestra
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_auxiliar
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_efectivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_hat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_min\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_max\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+G\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_usado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Muestra de referencia & 1906 & 4 & 1894 & 0.68 & 0.56 & 0.8 & 20.3864 &
+0 & 0.68 \\
+\end{longtable}
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{analisis_incidentes_motocicleta_files/figure-pdf/fig-boxcox-perfil-1.pdf}}
+
+}
+
+\caption{\label{fig-boxcox-perfil}Perfil de verosimilitud para el
+parámetro Box--Cox. La línea horizontal marca el límite de
+compatibilidad al 95 \%.}
+
+\end{figure}%
+
+\begin{longtable}[]{@{}rrl@{}}
+\caption{Compatibilidad de transformaciones de
+referencia.}\tabularnewline
+\toprule\noalign{}
+lambda & G & compatible \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+lambda & G & compatible \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+-1.0 & 727.1648 & FALSE \\
+0.0 & 111.9267 & FALSE \\
+0.5 & 8.1813 & FALSE \\
+1.0 & 20.3864 & FALSE \\
+2.0 & 338.1052 & FALSE \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1048}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1048}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1048}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2095}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2095}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1048}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1619}}@{}}
+\caption{Sensibilidad del perfil al orden autorregresivo
+auxiliar.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+p\_auxiliar
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_efectivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_hat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_min\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_max\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+G\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p\_lambda\_1
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+p\_auxiliar
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_efectivo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_hat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_min\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lambda\_max\_compatible
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+G\_lambda\_1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p\_lambda\_1
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2 & 1896 & 0.64 & 0.52 & 0.76 & 29.1186 & 0e+00 \\
+3 & 1895 & 0.68 & 0.60 & 0.80 & 20.1652 & 0e+00 \\
+4 & 1894 & 0.68 & 0.56 & 0.80 & 20.3864 & 0e+00 \\
+5 & 1893 & 0.72 & 0.60 & 0.84 & 17.6211 & 0e+00 \\
+6 & 1892 & 0.76 & 0.64 & 0.84 & 13.8721 & 2e-04 \\
+\end{longtable}
+
+\section{Integración y dependencia
+temporal}\label{integraciuxf3n-y-dependencia-temporal}
+
+La decisión sobre las diferencias regular y estacional se apoya en
+varias fuentes de evidencia. ADF y KPSS aportan contrastes de raíz
+unitaria y estacionariedad (Dickey y Fuller 1979; Kwiatkowski et~al.
+1992); HEGY examina las raíces estacionales (Hylleberg et~al. 1990); la
+ACF y la PACF ayudan a valorar la persistencia en los rezagos regulares
+y semanales. Ninguna prueba se interpreta de forma aislada: las
+decisiones se contrastan con los correlogramas y con el comportamiento
+de los residuos (Brockwell y Davis 2016).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.4889}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1889}}@{}}
+\caption{Contrastes HEGY en la muestra anterior a la
+intervención.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_elegidos
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_elegidos
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Constante y dummies estacionales & t\_1 & -9.6220 & 0 & 0 \\
+Constante y dummies estacionales & F\_2:3 & 250.6769 & 0 & 0 \\
+Constante y dummies estacionales & F\_4:5 & 243.5888 & 0 & 0 \\
+Constante y dummies estacionales & F\_6:7 & 248.0928 & 0 & 0 \\
+Constante y dummies estacionales & F\_2:7 & 276.8655 & 0 & 0 \\
+Constante y dummies estacionales & F\_1:7 & 248.1671 & 0 & 0 \\
+Constante, tendencia y dummies estacionales & t\_1 & -9.7230 & 0 & 0 \\
+Constante, tendencia y dummies estacionales & F\_2:3 & 250.8270 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_4:5 & 243.6493 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_6:7 & 248.1231 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_2:7 & 276.9342 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_1:7 & 248.5371 & 0 &
+0 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0898}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1138}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0479}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1198}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0958}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1257}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0659}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1377}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.2036}}@{}}
+\caption{Evidencia inicial para la integración
+estacional.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+contraste\_conjunto
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_por\_HEGY
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACF\_persistente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_combinado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_adoptado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+alternativas\_estimadas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision\_final
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+contraste\_conjunto
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_por\_HEGY
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACF\_persistente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_combinado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_adoptado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+alternativas\_estimadas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision\_final
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Sin tendencia & F\_2:7 & 0 & 0 & TRUE & 0 & NA & D=0 y D=1 & Pendiente
+de revision interactiva \\
+Con tendencia & F\_2:7 & 0 & 0 & TRUE & 0 & NA & D=0 y D=1 & Pendiente
+de revision interactiva \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2011}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0287}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1149}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1207}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0690}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0575}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4080}}@{}}
+\caption{Evidencia inicial para la integración regular.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_maximos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_elegidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+critico\_5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_maximos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_elegidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+critico\_5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ADF despues de D & 1906 & 25 & 25 & -5.0304 & -2.860 & ADF y ACF
+discrepan: se conserva d = 0 y se reporta la discrepancia \\
+ADF despues de D y d = 1 & NA & NA & NA & NA & NA & No se requiere
+segunda evaluacion: la primera etapa no justifico d = 1 \\
+ADF en la serie con orden adoptado & 1906 & 25 & 25 & -5.0304 & -2.860 &
+ADF rechaza raiz unitaria en la serie con orden adoptado \\
+KPSS en la serie final & 1906 & NA & NA & 1.1792 & 0.463 & KPSS rechaza
+estacionariedad en la serie final; revisar especificacion \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.4889}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1889}}@{}}
+\caption{Contrastes HEGY en la serie transformada.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_elegidos
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_elegidos
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Constante y dummies estacionales & t\_1 & -7.0496 & 0 & 0 \\
+Constante y dummies estacionales & F\_2:3 & 288.8442 & 0 & 0 \\
+Constante y dummies estacionales & F\_4:5 & 293.7943 & 0 & 0 \\
+Constante y dummies estacionales & F\_6:7 & 295.8405 & 0 & 0 \\
+Constante y dummies estacionales & F\_2:7 & 330.9142 & 0 & 0 \\
+Constante y dummies estacionales & F\_1:7 & 289.2730 & 0 & 0 \\
+Constante, tendencia y dummies estacionales & t\_1 & -7.6903 & 0 & 0 \\
+Constante, tendencia y dummies estacionales & F\_2:3 & 290.5625 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_4:5 & 294.8150 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_6:7 & 296.7802 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_2:7 & 332.2541 & 0 &
+0 \\
+Constante, tendencia y dummies estacionales & F\_1:7 & 291.5859 & 0 &
+0 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0898}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1138}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0479}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1198}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0958}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1257}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0659}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1377}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.2036}}@{}}
+\caption{Resumen de la decisión estacional con HEGY y
+ACF.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+contraste\_conjunto
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_por\_HEGY
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACF\_persistente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_combinado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_adoptado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+alternativas\_estimadas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision\_final
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+especificacion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+contraste\_conjunto
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+valor\_p
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_por\_HEGY
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACF\_persistente
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_sugerido\_combinado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D\_adoptado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+alternativas\_estimadas
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision\_final
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Sin tendencia & F\_2:7 & 0 & 0 & TRUE & 0 & NA & D=0 y D=1 & Pendiente
+de revision interactiva \\
+Con tendencia & F\_2:7 & 0 & 0 & TRUE & 0 & NA & D=0 y D=1 & Pendiente
+de revision interactiva \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2011}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0287}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1149}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1207}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0690}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0575}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.4080}}@{}}
+\caption{Resumen de la decisión regular con ADF, KPSS y
+ACF.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_maximos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_elegidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+critico\_5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+prueba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_maximos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rezagos\_ADF\_elegidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estadistico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+critico\_5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+decision
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ADF despues de D & 2435 & 26 & 26 & -4.2511 & -2.860 & ADF y ACF
+discrepan: se conserva d = 0 y se reporta la discrepancia \\
+ADF despues de D y d = 1 & NA & NA & NA & NA & NA & No se requiere
+segunda evaluacion: la primera etapa no justifico d = 1 \\
+ADF en la serie con orden adoptado & 2435 & 26 & 26 & -4.2511 & -2.860 &
+ADF rechaza raiz unitaria en la serie con orden adoptado \\
+KPSS en la serie final & 2435 & NA & NA & 4.5828 & 0.463 & KPSS rechaza
+estacionariedad en la serie final; revisar especificacion \\
+\end{longtable}
+
+La evidencia inicial no fue completamente concordante y por eso la
+selección se hizo en dos etapas. En la parte estacional, el contraste
+conjunto HEGY rechazó la hipótesis de raíces estacionales, mientras que
+la ACF mostró persistencia en múltiplos semanales. Se conservó
+provisionalmente (D=0), dejando registrada esa discrepancia y
+verificando después el comportamiento de los residuos de las
+alternativas estacionales.
+
+En la parte regular también hubo señales contrapuestas. En la serie
+transformada, ADF produjo un estadístico de (-4.251), más negativo que
+el valor crítico de 5 \% ((-2.860)); por tanto, rechazó la hipótesis
+nula de raíz unitaria y favoreció inicialmente (d=0). En cambio, KPSS
+fue (4.583), por encima del valor crítico (0.463), por lo que rechazó la
+estacionariedad en nivel. La ACF presentó autocorrelaciones positivas en
+los primeros rezagos. No era correcto afirmar que todas las pruebas
+respaldaban la misma decisión: se mantuvo (d=0) solo como punto de
+partida para la comparación de candidatos, no como una conclusión
+definitiva de estacionariedad.
+
+La decisión final se tomó al refinar las dos estructuras SARIMAX
+estacionales, comparando (d=0) y (d=1) con (D=0), la misma matriz de
+once regresores de calendario y la misma muestra efectiva. Las versiones
+con (d=0) tuvieron AIC y BIC menores (diferencias de aproximadamente
+11,6--11,8 puntos en AIC y 5,8--6,0 en BIC), pero no superaron
+Ljung--Box al rezago 7: los valores p mínimos fueron aproximadamente
+0.0388 y 0.0392. Las versiones con (d=1) sí superaron esa revisión, con
+valores p mínimos de aproximadamente 0.0670 y 0.0665. Por tanto, se
+eligió (d=1) priorizando la adecuación residual, aunque los criterios de
+información favorecieran los modelos sin diferencia. La especificación
+final utiliza (d=1), (D=0) y periodo semanal (s=7).
+
+\section{Calendario e intervención
+conocida}\label{calendario-e-intervenciuxf3n-conocida}
+
+El calendario colombiano se construye diariamente mediante
+\texttt{crear\_calendario\_colombia()} y
+\texttt{festivos\_nacionales\_colombia()}, definidas en
+\texttt{R/02\_calendario\_colombia.R}. La lista de festivos nacionales
+sigue el artículo 1 de la Ley 51 de 1983; las fechas trasladables se
+asignan al lunes correspondiente y Jueves y Viernes Santo se calculan a
+partir de la fecha de Pascua. La regla legal puede consultarse en la
+\href{https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4954}{base
+normativa de Función Pública}.
+
+A partir del calendario completo, la selección de la matriz exógena para
+los modelos finalistas conserva once regresores: seis indicadores para
+los días de lunes a sábado y cinco indicadores relacionados con festivos
+y retornos posteriores a festivos. El domingo funciona como categoría de
+referencia. Las once variables se mantienen en ambos modelos finalistas.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Variables indicadoras que conforman la matriz de
+calendario.}\label{tbl-calendario}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Grupo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Regresores incluidos
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Grupo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Regresores incluidos
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Días de semana & \texttt{dia\_lunes}, \texttt{dia\_martes},
+\texttt{dia\_miercoles}, \texttt{dia\_jueves}, \texttt{dia\_viernes},
+\texttt{dia\_sabado} \\
+Festivos y retornos & \texttt{festivo\_fijo},
+\texttt{festivo\_ley\_emiliani}, \texttt{jueves\_santo},
+\texttt{viernes\_santo}, \texttt{retorno\_martes\_posterior\_festivo} \\
+\end{longtable}
+
+La serie también contiene un cambio de nivel a partir del 21 de marzo de
+2020. Esta fecha corresponde al primer día calendario completo de la
+Cuarentena por la Vida en Medellín y Antioquia. El efecto se representa
+mediante una intervención LS y se estima junto con la dinámica temporal,
+siguiendo el enfoque de intervención en series temporales (Box y Tiao
+1975). La coincidencia histórica contextualiza la fecha, pero no basta
+para atribuir causalidad exclusiva al evento.
+
+Los modelos incluyen, por tanto, once regresores de calendario y, cuando
+la fecha de corte ya comprende el evento, la intervención LS como
+componente adicional. Esta intervención no es un duodécimo regresor de
+calendario.
+
+\section{Identificación y selección de las estructuras
+SARIMAX}\label{identificaciuxf3n-y-selecciuxf3n-de-las-estructuras-sarimax}
+
+La identificación inicial de modelos sin regresores externos no
+proporcionó una estructura residual suficientemente consistente. Se
+incorporó entonces la información del calendario colombiano y se volvió
+a examinar la dinámica de los residuos. La matriz exógena se sometió a
+controles de rango y dependencia lineal antes de estimar los modelos.
+
+Se conservaron dos estructuras muy próximas en los criterios de
+información. Para decidir la diferenciación regular se compararon
+versiones con (d=0) y (d=1), manteniendo (D=0). Las versiones con una
+diferencia regular superaron la revisión de Ljung--Box en los rezagos
+considerados, mientras que las versiones sin esa diferencia no lo
+hicieron.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0096}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0096}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0611}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.5563}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0289}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0289}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0322}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0418}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0611}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0450}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 22\tabcolsep) * \real{0.0450}}@{}}
+\caption{Comparación de las dos estructuras SARIMAX y sus alternativas
+de diferenciación.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+d
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_exogenas\_finales
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+exogenas\_finales
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+AIC\_ML
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+BIC\_ML
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+raices\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ljung\_box\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ljung\_box\_p\_minimo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+normalidad\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+jarque\_bera\_p
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+d
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+D
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_exogenas\_finales
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+exogenas\_finales
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+AIC\_ML
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+BIC\_ML
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+raices\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ljung\_box\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ljung\_box\_p\_minimo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+normalidad\_ok
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+jarque\_bera\_p
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX(1,0,1)(0,0,1){[}7{]} & 0 & 0 & 11 & dia\_lunes; dia\_martes;
+dia\_miercoles; dia\_jueves; dia\_viernes; dia\_sabado; festivo\_fijo;
+festivo\_ley\_emiliani; jueves\_santo; viernes\_santo;
+retorno\_martes\_posterior\_festivo & 12427.41 & 12520.17 & TRUE & FALSE
+& 0.0388 & FALSE & 0 \\
+SARIMAX(1,1,1)(0,0,1){[}7{]} & 1 & 0 & 11 & dia\_lunes; dia\_martes;
+dia\_miercoles; dia\_jueves; dia\_viernes; dia\_sabado; festivo\_fijo;
+festivo\_ley\_emiliani; jueves\_santo; viernes\_santo;
+retorno\_martes\_posterior\_festivo & 12439.02 & 12525.98 & TRUE & TRUE
+& 0.0670 & FALSE & 0 \\
+SARIMAX(1,0,1)(1,0,0){[}7{]} & 0 & 0 & 11 & dia\_lunes; dia\_martes;
+dia\_miercoles; dia\_jueves; dia\_viernes; dia\_sabado; festivo\_fijo;
+festivo\_ley\_emiliani; jueves\_santo; viernes\_santo;
+retorno\_martes\_posterior\_festivo & 12427.24 & 12520.00 & TRUE & FALSE
+& 0.0392 & FALSE & 0 \\
+SARIMAX(1,1,1)(1,0,0){[}7{]} & 1 & 0 & 11 & dia\_lunes; dia\_martes;
+dia\_miercoles; dia\_jueves; dia\_viernes; dia\_sabado; festivo\_fijo;
+festivo\_ley\_emiliani; jueves\_santo; viernes\_santo;
+retorno\_martes\_posterior\_festivo & 12439.02 & 12525.98 & TRUE & TRUE
+& 0.0665 & FALSE & 0 \\
+\end{longtable}
+
+Las especificaciones que pasan a la evaluación predictiva son:
+
+\begin{longtable}[]{@{}llr@{}}
+\caption{Especificaciones SARIMAX conservadas para la validación
+predictiva.}\label{tbl-sarimax-finales}\tabularnewline
+\toprule\noalign{}
+Modelo & Especificación & Regresores de calendario \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Modelo & Especificación & Regresores de calendario \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX-MA estacional & ((1,1,1)(0,0,1)\_\{{[}7{]}\}) & 11 \\
+SARIMAX-AR estacional & ((1,1,1)(1,0,0)\_\{{[}7{]}\}) & 11 \\
+\end{longtable}
+
+Ambas estructuras mantienen (d=1), (D=0), frecuencia semanal y no
+incorporan deriva. Las diferencias entre los dos candidatos son
+pequeñas; por eso se conservaron ambos para compararlos mediante
+pronósticos fuera de muestra en lugar de escoger uno solo por AIC o BIC.
+
+\section{Tratamiento de observaciones
+atípicas}\label{tratamiento-de-observaciones-atuxedpicas}
+
+La detección Chen--Liu se ejecutó por separado para los dos modelos
+finalistas, con el orden ARIMA fijo y los regresores de calendario ya
+definidos. Se consideraron observaciones aditivas (AO), innovativas
+(IO), cambios de nivel (LS) y cambios temporales (TC). Los efectos
+retenidos se estimaron conjuntamente con los demás términos del modelo,
+siguiendo el procedimiento de Chen--Liu (Chen y Liu 1993).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2033}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0569}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1463}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1870}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2276}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1789}}@{}}
+\caption{Resumen de la detección Chen--Liu en los dos modelos
+finalistas.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Efectos retenidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Candidatos localizados
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Candidatos admitidos por QR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Descartados por rango
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Efectos retenidos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Candidatos localizados
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Candidatos admitidos por QR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Descartados por rango
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX(1,1,1)(0,0,1){[}7{]} & OK & 23 & 35 & 35 & 0 \\
+SARIMAX(1,1,1)(1,0,0){[}7{]} & OK & 20 & 37 & 37 & 0 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1527}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1908}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0382}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0992}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0916}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1908}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0687}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1679}}@{}}
+\caption{Verificación de rango de los once regresores de
+calendario.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+id
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_regresores
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rango\_nivel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+condicion\_escalada\_nivel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rango\_d1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+condicion\_escalada\_d1
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+id
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_regresores
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rango\_nivel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+condicion\_escalada\_nivel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+rango\_d1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+condicion\_escalada\_d1
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX\_1\_1\_1\_0\_0\_1 & SARIMAX(1,1,1)(0,0,1){[}7{]} & 2435 & 11 &
+11 & 1.6433 & 11 & 4.8593 \\
+SARIMAX\_1\_1\_1\_1\_0\_0 & SARIMAX(1,1,1)(1,0,0){[}7{]} & 2435 & 11 &
+11 & 1.6433 & 11 & 4.8593 \\
+\end{longtable}
+
+El modelo SARIMAX-MA retuvo 23 efectos y el SARIMAX-AR retuvo 20.
+Diecinueve combinaciones de fecha y tipo aparecen en ambos modelos.
+Otras detecciones dependen de la estructura elegida; por ejemplo, el 24
+de julio de 2020 aparece en ambos, pero con clasificación diferente. Por
+esa razón los resultados específicos de cada modelo se conservan por
+separado.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1410}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0641}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0897}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2564}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2564}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1923}}@{}}
+\caption{Coincidencia de las detecciones por fecha y tipo entre los dos
+modelos.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+fecha
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+tipo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+indice
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+detectado\_modelo\_MA
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+detectado\_modelo\_AR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+clasificacion
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+fecha
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+tipo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+indice
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+detectado\_modelo\_MA
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+detectado\_modelo\_AR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+clasificacion
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2015-01-13 & IO & 13 & TRUE & TRUE & comun\_a\_ambos \\
+2015-08-18 & AO & 230 & TRUE & TRUE & comun\_a\_ambos \\
+2016-02-11 & AO & 407 & TRUE & TRUE & comun\_a\_ambos \\
+2016-03-22 & LS & 447 & TRUE & TRUE & comun\_a\_ambos \\
+2016-12-16 & TC & 716 & TRUE & TRUE & comun\_a\_ambos \\
+2017-01-01 & AO & 732 & TRUE & TRUE & comun\_a\_ambos \\
+2017-01-13 & LS & 744 & TRUE & TRUE & comun\_a\_ambos \\
+2017-08-04 & AO & 947 & TRUE & TRUE & comun\_a\_ambos \\
+2018-10-30 & TC & 1399 & TRUE & TRUE & comun\_a\_ambos \\
+2019-05-08 & TC & 1589 & TRUE & TRUE & comun\_a\_ambos \\
+2019-08-16 & AO & 1689 & TRUE & TRUE & comun\_a\_ambos \\
+2019-09-06 & AO & 1710 & TRUE & TRUE & comun\_a\_ambos \\
+2020-01-18 & LS & 1844 & TRUE & TRUE & comun\_a\_ambos \\
+2020-03-21 & LS & 1907 & TRUE & TRUE & comun\_a\_ambos \\
+2020-07-24 & IO & 2032 & FALSE & TRUE & solo\_modelo\_AR \\
+2020-07-24 & TC & 2032 & TRUE & FALSE & solo\_modelo\_MA \\
+2020-07-27 & IO & 2035 & TRUE & FALSE & solo\_modelo\_MA \\
+2020-12-25 & LS & 2186 & TRUE & TRUE & comun\_a\_ambos \\
+2021-01-09 & TC & 2201 & TRUE & TRUE & comun\_a\_ambos \\
+2021-01-12 & LS & 2204 & TRUE & FALSE & solo\_modelo\_MA \\
+2021-01-16 & TC & 2208 & TRUE & FALSE & solo\_modelo\_MA \\
+2021-02-09 & AO & 2232 & TRUE & TRUE & comun\_a\_ambos \\
+2021-02-18 & IO & 2241 & TRUE & TRUE & comun\_a\_ambos \\
+2021-05-10 & LS & 2322 & TRUE & TRUE & comun\_a\_ambos \\
+\end{longtable}
+
+\section{Pronóstico puntual e intervalos
+operativos}\label{pronuxf3stico-puntual-e-intervalos-operativos}
+
+El repositorio incluye el informe parametrizado
+\texttt{informe/pronostico\_parametrizado.qmd} y la función común
+\texttt{pronosticar\_operativo()} de
+\texttt{R/09\_pronostico\_operativo.R}. Con una fecha de corte y un
+horizonte determinados, ese procedimiento reestima el modelo
+seleccionado y genera el pronóstico puntual, los intervalos gaussianos y
+los intervalos percentiles por bootstrap de innovaciones residuales. La
+aplicación Shiny utiliza la misma función.
+
+Los intervalos gaussianos de SARIMAX se construyen bajo la aproximación
+normal de las innovaciones. Esta aproximación debe leerse con cautela:
+en los diagnósticos de refinamiento, la prueba de Jarque--Bera no
+respalda normalidad de los residuos para los dos SARIMAX y la validación
+de origen móvil muestra subcobertura. Como alternativa se utiliza un
+bootstrap residual: se generan trayectorias futuras condicionadas al
+historial y a los regresores futuros, remuestreando con reemplazo las
+innovaciones estimadas en lugar de generar innovaciones normales. En
+cada trayectoria se suministran explícitamente los regresores futuros
+del calendario, de modo que las rutas quedan condicionadas también a
+esos valores conocidos. El procedimiento usa 5.000 trayectorias y una
+semilla fija.
+
+Para los SARIMAX, las simulaciones se realizan en la escala Box--Cox. A
+cada trayectoria se le reincorpora la contribución futura estimada de
+los efectos Chen--Liu; posteriormente se invierte la transformación y se
+calculan los percentiles 10, 90, 2,5 y 97,5, que delimitan los
+intervalos del 80 \% y 95 \%. Se mantienen fijos los parámetros
+estimados, los regresores, el valor de \(\lambda\) y los efectos
+atípicos. Por tanto, el bootstrap representa incertidumbre predictiva
+condicionada al ajuste y no incluye incertidumbre de parámetros ni de
+selección del modelo.
+
+La comparación se realiza para los dos modelos SARIMAX finalistas, con
+la fecha de corte del último dato disponible y un horizonte de catorce
+días. La tabla y la figura siguientes se calculan al renderizar este
+informe, a partir de las funciones del repositorio; así se evita
+transcribir cifras que puedan quedar desactualizadas.
+
+La comparación de anchos permite observar cómo cambia la incertidumbre
+reportada según el método de construcción del intervalo. Las bandas
+gaussianas son simétricas alrededor del pronóstico en la escala
+transformada, mientras que los percentiles bootstrap pueden reflejar
+asimetrías en la distribución simulada. La
+Tabla~\ref{tbl-limites-bootstrap} muestra también los límites para los
+horizontes de uno, siete y catorce días, mientras que la
+Tabla~\ref{tbl-ancho-bootstrap} presenta la evolución completa entre uno
+y catorce días.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2136}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0971}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1068}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1456}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1456}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1456}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1456}}@{}}
+
+\caption{\label{tbl-limites-bootstrap}Límites de los intervalos
+gaussianos y bootstrap para tres horizontes representativos.}
+
+\tabularnewline
+
+\caption{Límites de los intervalos gaussianos y bootstrap para tres
+horizontes representativos.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronóstico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gaussiano 80 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bootstrap 80 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gaussiano 95 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bootstrap 95 \%
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronóstico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gaussiano 80 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bootstrap 80 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gaussiano 95 \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bootstrap 95 \%
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX-MA estacional & 1 & 75.88127 & {[}61.6, 91.1{]} & {[}61.4,
+90.9{]} & {[}54.3, 99.4{]} & {[}54.9, 100.8{]} \\
+SARIMAX-MA estacional & 7 & 76.55558 & {[}61.4, 92.6{]} & {[}62.1,
+92.9{]} & {[}53.9, 101.5{]} & {[}53.9, 102.7{]} \\
+SARIMAX-MA estacional & 14 & 77.75012 & {[}61.6, 94.9{]} & {[}61.6,
+95.5{]} & {[}53.6, 104.5{]} & {[}53.1, 105.9{]} \\
+SARIMAX-AR estacional & 1 & 76.90412 & {[}62.5, 92.2{]} & {[}62.4,
+92.1{]} & {[}55.2, 100.6{]} & {[}55.6, 102{]} \\
+SARIMAX-AR estacional & 7 & 77.30369 & {[}62.1, 93.5{]} & {[}62.8,
+93.7{]} & {[}54.5, 102.4{]} & {[}54.5, 103.5{]} \\
+SARIMAX-AR estacional & 14 & 78.37934 & {[}62.1, 95.7{]} & {[}62.2,
+96.2{]} & {[}54, 105.3{]} & {[}53.6, 106.7{]} \\
+
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1897}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0862}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1810}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1810}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1810}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1810}}@{}}
+
+\caption{\label{tbl-ancho-bootstrap}Ancho de los intervalos gaussianos y
+bootstrap por horizonte y modelo.}
+
+\tabularnewline
+
+\caption{Ancho de los intervalos gaussianos y bootstrap por horizonte y
+modelo.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 80 \% gaussiano
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 80 \% bootstrap
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 95 \% gaussiano
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 95 \% bootstrap
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 80 \% gaussiano
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 80 \% bootstrap
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 95 \% gaussiano
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Ancho 95 \% bootstrap
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SARIMAX-MA estacional & 1 & 29.5 & 29.5 & 45.1 & 45.9 \\
+SARIMAX-MA estacional & 2 & 30.1 & 29.7 & 46.0 & 47.8 \\
+SARIMAX-MA estacional & 3 & 30.7 & 31.0 & 46.9 & 48.6 \\
+SARIMAX-MA estacional & 4 & 30.4 & 29.5 & 46.4 & 47.3 \\
+SARIMAX-MA estacional & 5 & 27.8 & 27.5 & 42.4 & 41.9 \\
+SARIMAX-MA estacional & 6 & 31.4 & 31.2 & 48.0 & 48.5 \\
+SARIMAX-MA estacional & 7 & 31.2 & 30.8 & 47.6 & 48.7 \\
+SARIMAX-MA estacional & 8 & 31.8 & 31.1 & 48.6 & 48.3 \\
+SARIMAX-MA estacional & 9 & 32.1 & 31.6 & 49.0 & 49.4 \\
+SARIMAX-MA estacional & 10 & 32.5 & 32.6 & 49.7 & 50.5 \\
+SARIMAX-MA estacional & 11 & 32.1 & 31.2 & 49.0 & 49.4 \\
+SARIMAX-MA estacional & 12 & 29.6 & 29.6 & 45.2 & 45.5 \\
+SARIMAX-MA estacional & 13 & 33.3 & 32.4 & 50.9 & 49.8 \\
+SARIMAX-MA estacional & 14 & 33.3 & 33.9 & 50.9 & 52.9 \\
+SARIMAX-AR estacional & 1 & 29.7 & 29.6 & 45.4 & 46.3 \\
+SARIMAX-AR estacional & 2 & 30.2 & 29.7 & 46.2 & 47.8 \\
+SARIMAX-AR estacional & 3 & 30.9 & 31.0 & 47.2 & 48.8 \\
+SARIMAX-AR estacional & 4 & 30.5 & 29.6 & 46.6 & 47.6 \\
+SARIMAX-AR estacional & 5 & 28.0 & 27.6 & 42.7 & 41.9 \\
+SARIMAX-AR estacional & 6 & 31.6 & 31.3 & 48.3 & 48.7 \\
+SARIMAX-AR estacional & 7 & 31.4 & 31.0 & 47.9 & 49.0 \\
+SARIMAX-AR estacional & 8 & 32.0 & 31.2 & 48.9 & 48.6 \\
+SARIMAX-AR estacional & 9 & 32.3 & 31.9 & 49.3 & 49.6 \\
+SARIMAX-AR estacional & 10 & 32.7 & 32.9 & 50.0 & 50.7 \\
+SARIMAX-AR estacional & 11 & 32.3 & 31.4 & 49.3 & 49.6 \\
+SARIMAX-AR estacional & 12 & 29.8 & 29.8 & 45.5 & 45.9 \\
+SARIMAX-AR estacional & 13 & 33.6 & 32.7 & 51.3 & 50.1 \\
+SARIMAX-AR estacional & 14 & 33.5 & 34.1 & 51.2 & 53.2 \\
+
+\end{longtable}
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{analisis_incidentes_motocicleta_files/figure-pdf/fig-ancho-bootstrap-1.pdf}}
+
+}
+
+\caption{\label{fig-ancho-bootstrap}Comparación de la amplitud de los
+intervalos gaussianos y bootstrap por horizonte.}
+
+\end{figure}%
+
+Esta comparación se limita al pronóstico final de cada modelo a la fecha
+de corte indicada. No sustituye la validación de cobertura fuera de
+muestra de la sección 7: para afirmar que el bootstrap mejora la
+calibración sería necesario calcular también estas bandas en cada origen
+móvil y volver a medir su cobertura empírica. La tabla permite comparar
+la dispersión de las bandas, pero por sí sola no demuestra que una de
+ellas esté mejor calibrada.
+
+\chapter{Validación}\label{validaciuxf3n}
+
+\section{Diseño de la comparación}\label{diseuxf1o-de-la-comparaciuxf3n}
+
+La validación utiliza 75 orígenes distribuidos en tres bloques
+temporales, con un horizonte máximo de 14 días para cada origen. Cada
+origen se evalúa con dos esquemas de entrenamiento: una ventana
+expansiva, que conserva todas las observaciones anteriores, y una
+ventana deslizante de 730 días. Los cuatro candidatos se comparan sobre
+las mismas combinaciones de origen, fecha objetivo y horizonte.
+
+Los métodos evaluados son los dos SARIMAX finalistas, ETS automático y
+el ingenuo estacional semanal. En cada origen y para cada ventana,
+Box--Cox se estima usando únicamente el entrenamiento disponible. En
+esta ejecución, el perfil seleccionó \(\lambda=0.7\) en los 75 orígenes
+expansivos y \(\lambda=0.5\) en los 75 deslizantes, de acuerdo con la
+rejilla de búsqueda configurada. Chen--Liu también se aplica dentro del
+entrenamiento de cada origen para los dos SARIMAX; ETS se ajusta como
+modelo univariado y el ingenuo estacional utiliza directamente los
+conteos originales.
+
+Se reportan MAE, RMSE, MASE y sMAPE; cobertura y amplitud de intervalos
+nominales del 80 \% y 95 \%; y contrastes Diebold--Mariano con pérdida
+cuadrática, varianza HAC/Newey--West, corrección HLN y ajuste de Holm
+(Hyndman y Koehler 2006; Diebold y Mariano 1995; Harvey, Leybourne, y
+Newbold 1997). En el planteamiento de H3 se describió la comparación
+como una prueba sobre MASE; la ejecución final, en cambio, calcula la
+diferencia de pérdidas cuadráticas de los errores originales. Por eso el
+MASE se reporta como métrica de precisión por horizonte, mientras que la
+prueba DM que aquí se presenta contrasta pérdida cuadrática y no debe
+interpretarse como una prueba sobre MASE. La sensibilidad examina el
+cambio entre ventanas y la exclusión del bloque de transición de 2020.
+
+La ejecución completa terminó sin fallos: los 75 orígenes se conservaron
+en las dos ventanas y cada candidato generó 1.050 pronósticos por
+ventana.
+
+\section{Error de pronóstico en la muestra
+completa}\label{error-de-pronuxf3stico-en-la-muestra-completa}
+
+La tabla resume el error global de cada candidato. Los dos SARIMAX
+obtienen los menores MAE y RMSE en ambas ventanas, aunque sus
+diferencias son muy pequeñas. ETS se mantiene relativamente cerca,
+mientras que el ingenuo estacional presenta errores mayores.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1294}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.3765}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1412}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0824}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0824}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0706}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1176}}@{}}
+\caption{Errores globales en las ventanas expansiva y
+deslizante.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+RMSE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MASE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+sMAPE (\%)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+RMSE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MASE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+sMAPE (\%)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+expansiva & Suavizamiento exponencial (ETS) & 1050 & 17.368 & 23.409 &
+1.273 & 33.550 \\
+expansiva & Ingenuo estacional & 1050 & 19.994 & 26.447 & 1.466 &
+37.779 \\
+expansiva & SARIMAX-MA estacional & 1050 & 16.599 & 22.753 & 1.218 &
+33.740 \\
+expansiva & SARIMAX-AR estacional & 1050 & 16.568 & 22.698 & 1.215 &
+33.713 \\
+deslizante & Suavizamiento exponencial (ETS) & 1050 & 17.137 & 23.542 &
+1.262 & 32.638 \\
+deslizante & Ingenuo estacional & 1050 & 19.994 & 26.447 & 1.473 &
+37.779 \\
+deslizante & SARIMAX-MA estacional & 1050 & 16.296 & 22.552 & 1.202 &
+31.803 \\
+deslizante & SARIMAX-AR estacional & 1050 & 16.232 & 22.374 & 1.198 &
+31.755 \\
+\end{longtable}
+
+Con ventana expansiva, SARIMAX-AR obtiene MAE 16,57 y RMSE 22,70;
+SARIMAX-MA registra 16,60 y 22,75, respectivamente. ETS obtiene MAE
+17,37 y RMSE 23,41, mientras que el ingenuo estacional alcanza 19,99 y
+26,45. Con ventana deslizante, SARIMAX-AR registra MAE 16,23 y RMSE
+22,37; SARIMAX-MA, 16,30 y 22,55; ETS, 17,14 y 23,54; y el ingenuo
+estacional, 19,99 y 26,45. En las dos ventanas el SARIMAX-AR presenta el
+menor error descriptivo, pero la diferencia entre los dos SARIMAX es muy
+pequeña y la comparación estadística posterior no permite declarar una
+superioridad concluyente.
+
+\section{Comportamiento del error según el
+horizonte}\label{comportamiento-del-error-seguxfan-el-horizonte}
+
+El error aumenta en términos generales al ampliar el horizonte, aunque
+no todos los puntos siguen una trayectoria estrictamente creciente. La
+comparación por horizonte permite observar cómo se separan los métodos
+más allá de un único promedio global.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{analisis_incidentes_motocicleta_files/figure-pdf/fig-mase-horizonte-1.pdf}}
+
+}
+
+\caption{\label{fig-mase-horizonte}MASE por horizonte para los cuatro
+candidatos, con ventana expansiva.}
+
+\end{figure}%
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{analisis_incidentes_motocicleta_files/figure-pdf/fig-rmse-horizonte-1.pdf}}
+
+}
+
+\caption{\label{fig-rmse-horizonte}RMSE por horizonte para los cuatro
+candidatos, con ventana expansiva.}
+
+\end{figure}%
+
+\section{Cobertura de los intervalos
+predictivos}\label{cobertura-de-los-intervalos-predictivos}
+
+La cobertura empírica indica la proporción de valores observados que cae
+dentro de los intervalos pronosticados. Se compara con los niveles
+nominales del 80 \% y 95 \%. De acuerdo con el protocolo definido en el
+proyecto desde H3, una cobertura se considera compatible con su nivel
+nominal cuando la diferencia absoluta no supera cinco puntos
+porcentuales. Por eso, la condición se comprueba por separado para cada
+horizonte, modelo y ventana; no basta con comparar las coberturas
+agregadas.
+
+En la evaluación global, los SARIMAX presentan subcobertura importante.
+En la ventana expansiva alcanzan aproximadamente 59,2--59,5 \% para el
+nominal del 80 \% y 75,2--75,4 \% para el nominal del 95 \%. ETS alcanza
+65,7 \% y 82,4 \%, respectivamente, y el ingenuo estacional 73,6 \% y
+88,8 \%. La ventana deslizante mantiene el patrón general. La tabla
+siguiente desglosa los niveles de cobertura entre siete y catorce días,
+con 75 pronósticos por horizonte.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0296}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0815}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.2370}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1259}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1259}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1259}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1852}}@{}}
+
+\caption{\label{tbl-cobertura-horizonte}Cobertura por horizonte; se
+marca el cumplimiento simultáneo de ambas tolerancias.}
+
+\tabularnewline
+
+\caption{Cobertura por horizonte; se marca el cumplimiento simultáneo de
+ambas tolerancias.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte (días)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Cobertura 80 (\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Cobertura 95 (\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cumple ambas tolerancias
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Horizonte (días)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Cobertura 80 (\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Cobertura 95 (\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cumple ambas tolerancias
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+77 & Deslizante & Ingenuo estacional & 7 & 75 & 68.0 & 85.3 & FALSE \\
+78 & Deslizante & Ingenuo estacional & 8 & 75 & 78.7 & 93.3 & TRUE \\
+79 & Deslizante & Ingenuo estacional & 9 & 75 & 78.7 & 93.3 & TRUE \\
+80 & Deslizante & Ingenuo estacional & 10 & 75 & 77.3 & 92.0 & TRUE \\
+81 & Deslizante & Ingenuo estacional & 11 & 75 & 76.0 & 92.0 & TRUE \\
+82 & Deslizante & Ingenuo estacional & 12 & 75 & 76.0 & 92.0 & TRUE \\
+83 & Deslizante & Ingenuo estacional & 13 & 75 & 77.3 & 93.3 & TRUE \\
+84 & Deslizante & Ingenuo estacional & 14 & 75 & 78.7 & 94.7 & TRUE \\
+105 & Deslizante & SARIMAX-AR estacional & 7 & 75 & 61.3 & 73.3 &
+FALSE \\
+106 & Deslizante & SARIMAX-AR estacional & 8 & 75 & 54.7 & 76.0 &
+FALSE \\
+107 & Deslizante & SARIMAX-AR estacional & 9 & 75 & 57.3 & 70.7 &
+FALSE \\
+108 & Deslizante & SARIMAX-AR estacional & 10 & 75 & 53.3 & 68.0 &
+FALSE \\
+109 & Deslizante & SARIMAX-AR estacional & 11 & 75 & 54.7 & 69.3 &
+FALSE \\
+110 & Deslizante & SARIMAX-AR estacional & 12 & 75 & 56.0 & 73.3 &
+FALSE \\
+111 & Deslizante & SARIMAX-AR estacional & 13 & 75 & 58.7 & 73.3 &
+FALSE \\
+112 & Deslizante & SARIMAX-AR estacional & 14 & 75 & 56.0 & 74.7 &
+FALSE \\
+91 & Deslizante & SARIMAX-MA estacional & 7 & 75 & 62.7 & 73.3 &
+FALSE \\
+92 & Deslizante & SARIMAX-MA estacional & 8 & 75 & 53.3 & 76.0 &
+FALSE \\
+93 & Deslizante & SARIMAX-MA estacional & 9 & 75 & 56.0 & 69.3 &
+FALSE \\
+94 & Deslizante & SARIMAX-MA estacional & 10 & 75 & 54.7 & 69.3 &
+FALSE \\
+95 & Deslizante & SARIMAX-MA estacional & 11 & 75 & 56.0 & 69.3 &
+FALSE \\
+96 & Deslizante & SARIMAX-MA estacional & 12 & 75 & 56.0 & 73.3 &
+FALSE \\
+97 & Deslizante & SARIMAX-MA estacional & 13 & 75 & 58.7 & 73.3 &
+FALSE \\
+98 & Deslizante & SARIMAX-MA estacional & 14 & 75 & 57.3 & 74.7 &
+FALSE \\
+63 & Deslizante & Suavizamiento exponencial (ETS) & 7 & 75 & 72.0 & 86.7
+& FALSE \\
+64 & Deslizante & Suavizamiento exponencial (ETS) & 8 & 75 & 68.0 & 85.3
+& FALSE \\
+65 & Deslizante & Suavizamiento exponencial (ETS) & 9 & 75 & 65.3 & 81.3
+& FALSE \\
+66 & Deslizante & Suavizamiento exponencial (ETS) & 10 & 75 & 65.3 &
+81.3 & FALSE \\
+67 & Deslizante & Suavizamiento exponencial (ETS) & 11 & 75 & 68.0 &
+80.0 & FALSE \\
+68 & Deslizante & Suavizamiento exponencial (ETS) & 12 & 75 & 69.3 &
+78.7 & FALSE \\
+69 & Deslizante & Suavizamiento exponencial (ETS) & 13 & 75 & 72.0 &
+78.7 & FALSE \\
+70 & Deslizante & Suavizamiento exponencial (ETS) & 14 & 75 & 72.0 &
+78.7 & FALSE \\
+21 & Expansiva & Ingenuo estacional & 7 & 75 & 68.0 & 84.0 & FALSE \\
+22 & Expansiva & Ingenuo estacional & 8 & 75 & 78.7 & 93.3 & TRUE \\
+23 & Expansiva & Ingenuo estacional & 9 & 75 & 78.7 & 93.3 & TRUE \\
+24 & Expansiva & Ingenuo estacional & 10 & 75 & 77.3 & 92.0 & TRUE \\
+25 & Expansiva & Ingenuo estacional & 11 & 75 & 76.0 & 92.0 & TRUE \\
+26 & Expansiva & Ingenuo estacional & 12 & 75 & 76.0 & 92.0 & TRUE \\
+27 & Expansiva & Ingenuo estacional & 13 & 75 & 77.3 & 93.3 & TRUE \\
+28 & Expansiva & Ingenuo estacional & 14 & 75 & 78.7 & 94.7 & TRUE \\
+49 & Expansiva & SARIMAX-AR estacional & 7 & 75 & 58.7 & 74.7 & FALSE \\
+50 & Expansiva & SARIMAX-AR estacional & 8 & 75 & 56.0 & 72.0 & FALSE \\
+51 & Expansiva & SARIMAX-AR estacional & 9 & 75 & 58.7 & 69.3 & FALSE \\
+52 & Expansiva & SARIMAX-AR estacional & 10 & 75 & 56.0 & 68.0 &
+FALSE \\
+53 & Expansiva & SARIMAX-AR estacional & 11 & 75 & 57.3 & 68.0 &
+FALSE \\
+54 & Expansiva & SARIMAX-AR estacional & 12 & 75 & 53.3 & 72.0 &
+FALSE \\
+55 & Expansiva & SARIMAX-AR estacional & 13 & 75 & 56.0 & 70.7 &
+FALSE \\
+56 & Expansiva & SARIMAX-AR estacional & 14 & 75 & 58.7 & 74.7 &
+FALSE \\
+35 & Expansiva & SARIMAX-MA estacional & 7 & 75 & 58.7 & 74.7 & FALSE \\
+36 & Expansiva & SARIMAX-MA estacional & 8 & 75 & 56.0 & 72.0 & FALSE \\
+37 & Expansiva & SARIMAX-MA estacional & 9 & 75 & 58.7 & 69.3 & FALSE \\
+38 & Expansiva & SARIMAX-MA estacional & 10 & 75 & 56.0 & 68.0 &
+FALSE \\
+39 & Expansiva & SARIMAX-MA estacional & 11 & 75 & 56.0 & 68.0 &
+FALSE \\
+40 & Expansiva & SARIMAX-MA estacional & 12 & 75 & 53.3 & 72.0 &
+FALSE \\
+41 & Expansiva & SARIMAX-MA estacional & 13 & 75 & 56.0 & 70.7 &
+FALSE \\
+42 & Expansiva & SARIMAX-MA estacional & 14 & 75 & 58.7 & 74.7 &
+FALSE \\
+7 & Expansiva & Suavizamiento exponencial (ETS) & 7 & 75 & 65.3 & 86.7 &
+FALSE \\
+8 & Expansiva & Suavizamiento exponencial (ETS) & 8 & 75 & 61.3 & 85.3 &
+FALSE \\
+9 & Expansiva & Suavizamiento exponencial (ETS) & 9 & 75 & 61.3 & 81.3 &
+FALSE \\
+10 & Expansiva & Suavizamiento exponencial (ETS) & 10 & 75 & 61.3 & 77.3
+& FALSE \\
+11 & Expansiva & Suavizamiento exponencial (ETS) & 11 & 75 & 60.0 & 76.0
+& FALSE \\
+12 & Expansiva & Suavizamiento exponencial (ETS) & 12 & 75 & 64.0 & 77.3
+& FALSE \\
+13 & Expansiva & Suavizamiento exponencial (ETS) & 13 & 75 & 65.3 & 78.7
+& FALSE \\
+14 & Expansiva & Suavizamiento exponencial (ETS) & 14 & 75 & 68.0 & 77.3
+& FALSE \\
+
+\end{longtable}
+
+La Tabla~\ref{tbl-cobertura-horizonte} permite revisar los dos niveles
+nominales en cada horizonte y para ambas ventanas de entrenamiento. A
+continuación se resume el mayor horizonte que cumple simultáneamente las
+dos tolerancias.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3214}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0982}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2857}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2946}}@{}}
+
+\caption{\label{tbl-horizonte-admisible}Mayor horizonte entre siete y
+catorce días que satisface simultáneamente las dos tolerancias.}
+
+\tabularnewline
+
+\caption{Mayor horizonte entre siete y catorce días que satisface
+simultáneamente las dos tolerancias.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mayor horizonte admisible (días)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mayor horizonte admisible (días)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+deslizante.ETS & Deslizante & Suavizamiento exponencial (ETS) &
+Ninguno \\
+expansiva.ETS & Expansiva & Suavizamiento exponencial (ETS) & Ninguno \\
+deslizante.Ingenuo estacional & Deslizante & Ingenuo estacional & 14 \\
+expansiva.Ingenuo estacional & Expansiva & Ingenuo estacional & 14 \\
+deslizante.SARIMAX(1,1,1)(0,0,1){[}7{]} & Deslizante & SARIMAX-MA
+estacional & Ninguno \\
+expansiva.SARIMAX(1,1,1)(0,0,1){[}7{]} & Expansiva & SARIMAX-MA
+estacional & Ninguno \\
+deslizante.SARIMAX(1,1,1)(1,0,0){[}7{]} & Deslizante & SARIMAX-AR
+estacional & Ninguno \\
+expansiva.SARIMAX(1,1,1)(1,0,0){[}7{]} & Expansiva & SARIMAX-AR
+estacional & Ninguno \\
+
+\end{longtable}
+
+El resultado por horizonte muestra que los dos SARIMAX y ETS no cumplen
+simultáneamente las tolerancias del 80 \% y 95 \% en ninguno de los
+horizontes entre siete y catorce días. El ingenuo estacional sí las
+cumple desde el horizonte de ocho días y mantiene el cumplimiento hasta
+catorce; por tanto, su mayor horizonte admisible dentro del rango
+evaluado es catorce días. Esto describe calibración de intervalos, no
+superioridad en precisión puntual: el ingenuo estacional sigue
+presentando mayores errores globales que los SARIMAX en la muestra
+completa.
+
+La subcobertura de los SARIMAX es una limitación relevante para la
+interpretación de la incertidumbre: sus intervalos son más estrechos y
+contienen menos observaciones que las proporciones nominales esperadas.
+El sesgo medio también es negativo para los cuatro candidatos, lo que
+indica que los pronósticos tienden a sobreestimar los conteos
+observados.
+
+\section{Comparación estadística de los
+errores}\label{comparaciuxf3n-estaduxedstica-de-los-errores}
+
+La prueba Diebold--Mariano compara la pérdida cuadrática media entre
+pares de modelos. Los contrastes se realizan por bloque temporal y
+horizonte, y los valores p se ajustan mediante Holm. Ninguna comparación
+permanece significativa después del ajuste, tanto en la muestra completa
+como al excluir la transición de 2020.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2604}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1146}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1458}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2188}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2604}}@{}}
+\caption{Resumen de las comparaciones Diebold--Mariano por ventana y
+submuestra.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluación
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Comparaciones
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p sin ajustar \textless{} 0,05
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Significativas tras Holm
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluación
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Comparaciones
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p sin ajustar \textless{} 0,05
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Significativas tras Holm
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Muestra completa & Expansiva & 252 & 11 & 0 \\
+Muestra completa & Deslizante & 252 & 10 & 0 \\
+Sin bloque de transición & Expansiva & 168 & 5 & 0 \\
+Sin bloque de transición & Deslizante & 168 & 4 & 0 \\
+\end{longtable}
+
+En la muestra completa se registran 11 valores p sin ajustar inferiores
+a 0,05 en la ventana expansiva y 10 en la deslizante. Al excluir el
+bloque de transición, se registran cinco y cuatro, respectivamente.
+Ninguna comparación conserva significancia después del ajuste de Holm.
+Por tanto, aunque los SARIMAX obtienen menores errores descriptivos en
+la muestra completa, no hay evidencia suficiente para afirmar que sus
+diferencias frente a los otros métodos sean distinguibles del ruido
+muestral. No rechazar la hipótesis nula tampoco demuestra que los
+métodos sean equivalentes.
+
+\section{Sensibilidad al periodo de
+transición}\label{sensibilidad-al-periodo-de-transiciuxf3n}
+
+Al excluir los 25 orígenes del bloque de transición de restricciones de
+2020, se conservan 50 orígenes y 700 pronósticos por modelo en cada
+ventana. En ese subconjunto ETS obtiene los menores MAE y RMSE: con
+ventana expansiva registra MAE 13,21 y RMSE 15,80; con ventana
+deslizante, MAE 13,18 y RMSE 15,90. Los SARIMAX quedan por encima, con
+MAE entre 13,67 y 13,76. Esto muestra que la ventaja descriptiva global
+de los SARIMAX está influida por su desempeño relativo durante el
+periodo de transición y no se mantiene de la misma forma fuera de ese
+bloque.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1467}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.4267}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1600}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0933}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0933}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0800}}@{}}
+\caption{Errores globales al excluir el bloque de transición de
+2020.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+RMSE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MASE
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ventana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Modelo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Pronósticos
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+RMSE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MASE
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+expansiva & Suavizamiento exponencial (ETS) & 700 & 13.214 & 15.800 &
+0.975 \\
+expansiva & Ingenuo estacional & 700 & 16.260 & 19.705 & 1.201 \\
+expansiva & SARIMAX-MA estacional & 700 & 13.764 & 16.927 & 1.016 \\
+expansiva & SARIMAX-AR estacional & 700 & 13.753 & 16.907 & 1.015 \\
+deslizante & Suavizamiento exponencial (ETS) & 700 & 13.183 & 15.898 &
+0.989 \\
+deslizante & Ingenuo estacional & 700 & 16.260 & 19.705 & 1.220 \\
+deslizante & SARIMAX-MA estacional & 700 & 13.670 & 16.799 & 1.025 \\
+deslizante & SARIMAX-AR estacional & 700 & 13.687 & 16.824 & 1.027 \\
+\end{longtable}
+
+La ventana expansiva y la deslizante mantienen un orden muy parecido
+entre los candidatos cuando se considera la muestra completa: los dos
+SARIMAX presentan los menores errores. Fuera del bloque de transición,
+ETS pasa a ocupar el primer lugar por MAE y RMSE. Por tanto, la elección
+del método debe considerar el periodo de interés y no depender
+únicamente del ranking agregado.
+
+\chapter{Implementación y
+reproducibilidad}\label{implementaciuxf3n-y-reproducibilidad}
+
+\section{Repositorio de ingeniería}\label{repositorio-de-ingenieruxeda}
+
+El análisis se organiza en carpetas separadas para datos, funciones,
+análisis, configuración, salidas, figuras e informe. Las funciones de
+lectura, transformación, calendario, integración, identificación,
+diagnóstico y pronóstico se mantienen fuera del documento Quarto. Los
+scripts de \texttt{analisis/} ejecutan las etapas del flujo; los
+parámetros y decisiones de especificación se encuentran en
+\texttt{config/}; las tablas, diagnósticos y objetos de resultados se
+guardan en \texttt{salidas/}.
+
+El archivo \texttt{README.md} contiene la descripción del proyecto, los
+requisitos principales y los comandos de ejecución. La bibliografía del
+documento se gestiona con \texttt{informe/Referencias.bib}. El informe
+principal integrado se encuentra en
+\texttt{informe/analisis\_incidentes\_motocicleta.qmd}. Utiliza las
+funciones del repositorio y lee las salidas verificables de la
+estimación y de la validación; no implementa de nuevo dentro del informe
+los procedimientos extensos de preparación ni los bucles de pronóstico.
+El archivo \texttt{informe/pronostico\_parametrizado.qmd} se conserva
+como producto independiente de consulta y no como un segundo informe de
+investigación.
+
+La entrega del repositorio también debe conservar el historial Git y
+permitir verificar al menos veinte confirmaciones informativas, declarar
+el entorno mediante \texttt{renv.lock} o un mecanismo equivalente y
+fijar semillas donde haya procedimientos aleatorios. Estos aspectos se
+verifican sobre el repositorio entregado y no quedan demostrados por el
+documento Quarto por sí solo.
+
+\section{Informe parametrizado}\label{informe-parametrizado}
+
+El repositorio incluye \texttt{informe/pronostico\_parametrizado.qmd},
+que recibe como parámetros la fecha de corte, el horizonte y el modelo.
+El informe reutiliza la función \texttt{R/09\_pronostico\_operativo.R}
+para producir un pronóstico operativo con intervalos. La configuración
+admite ETS automático y los dos SARIMAX finalistas. Para acreditar el
+funcionamiento parametrizado, deben conservarse dos renders con fechas
+de corte distintas y el mismo horizonte, además del comando utilizado
+para generarlos.
+
+Por ejemplo, desde la raíz del repositorio pueden ejecutarse dos renders
+de prueba:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{quarto}\NormalTok{ render informe/pronostico\_parametrizado.qmd }\AttributeTok{{-}P}\NormalTok{ fecha\_corte:2021{-}07{-}31 }\AttributeTok{{-}P}\NormalTok{ horizonte:14 }\AttributeTok{{-}P}\NormalTok{ modelo:SARIMAX\_MA\_estacional}
+\ExtensionTok{quarto}\NormalTok{ render informe/pronostico\_parametrizado.qmd }\AttributeTok{{-}P}\NormalTok{ fecha\_corte:2021{-}08{-}31 }\AttributeTok{{-}P}\NormalTok{ horizonte:14 }\AttributeTok{{-}P}\NormalTok{ modelo:SARIMAX\_MA\_estacional}
+\end{Highlighting}
+\end{Shaded}
+
+Estos comandos son ejemplos de verificación; las salidas HTML generadas
+para ambas fechas deben incluirse o quedar identificadas en el
+repositorio para mostrar que la parametrización se ejecutó.
+
+\section{Producto de consulta}\label{producto-de-consulta}
+
+La aplicación local de Shiny se encuentra en \texttt{app/app.R}. Permite
+seleccionar la fecha de corte, el horizonte y el modelo operativo, y
+utiliza la misma función común de pronóstico del informe parametrizado.
+Se inicia desde la raíz del repositorio con:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{shiny}\SpecialCharTok{::}\FunctionTok{runApp}\NormalTok{(}\StringTok{"app"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+La aplicación se entrega para ejecución local con instrucciones
+reproducibles; no se afirma que esté desplegada públicamente.
+
+\section{Ejecución del análisis
+principal}\label{ejecuciuxf3n-del-anuxe1lisis-principal}
+
+Desde la raíz del repositorio, el flujo de análisis y los diagnósticos
+se ejecutan con:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/ejecutar\_analisis.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/revisar\_modelos.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/ejecutar\_sarimax.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/revisar\_sarimax.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/ejecutar\_refinamiento\_sarimax.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/identificar\_atipicos\_sarimax.R"}\NormalTok{)}
+\FunctionTok{source}\NormalTok{(}\StringTok{"analisis/ejecutar\_validacion.R"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+El informe integrado se renderiza en los dos formatos exigidos desde la
+raíz del proyecto:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{quarto}\NormalTok{ render informe/analisis\_incidentes\_motocicleta.qmd }\AttributeTok{{-}{-}to}\NormalTok{ html}
+\ExtensionTok{quarto}\NormalTok{ render informe/analisis\_incidentes\_motocicleta.qmd }\AttributeTok{{-}{-}to}\NormalTok{ pdf}
+\end{Highlighting}
+\end{Shaded}
+
+La ejecución requiere R, los paquetes declarados por el proyecto y
+Quarto. Las rutas se construyen de forma relativa a la raíz del
+repositorio, para evitar depender de rutas absolutas de una máquina
+particular.
+
+\chapter{Conclusiones, límites y trabajo
+futuro}\label{conclusiones-luxedmites-y-trabajo-futuro}
+
+La comparación responde la pregunta de investigación de manera
+condicionada al periodo y al esquema de evaluación. En la muestra
+completa, los dos SARIMAX presentan los menores errores globales
+descriptivos frente a ETS y al ingenuo estacional, con una diferencia
+pequeña entre las dos estructuras SARIMAX. Sin embargo, las pruebas
+Diebold--Mariano, ajustadas por Holm, no identifican diferencias
+estadísticamente significativas. Por ello, no se puede afirmar que los
+SARIMAX mejoren de forma concluyente a los referentes en todos los
+horizontes.
+
+La sensibilidad modifica la lectura: al excluir el bloque de transición
+de 2020, ETS obtiene los menores MAE y RMSE en ambas ventanas de
+entrenamiento. La ventaja descriptiva de SARIMAX en la muestra completa
+depende, por tanto, de su comportamiento relativo durante ese periodo.
+Al aplicar la tolerancia de cinco puntos porcentuales definida en H3,
+ninguno de los SARIMAX ni ETS cumple simultáneamente los niveles
+nominales del 80 \% y 95 \% en los horizontes de siete a catorce días.
+El ingenuo estacional sí cumple ambas condiciones entre ocho y catorce
+días, por lo que su mayor horizonte admisible dentro del rango evaluado
+es catorce días; sin embargo, este referente presenta errores puntuales
+globales mayores. En consecuencia, no se identifica un horizonte de
+siete a catorce días en el que los intervalos SARIMAX satisfagan el
+criterio de cobertura establecido. Los pronósticos puntuales pueden
+servir como referencia para la distribución diaria, pero los intervalos
+requieren cautela y no deben interpretarse como bandas bien calibradas.
+
+El análisis también permitió caracterizar un patrón semanal, incorporar
+once regresores de calendario y representar separadamente el cambio de
+nivel a partir del 21 de marzo de 2020. Los dos modelos SARIMAX que se
+conservaron son co-finalistas en términos predictivos: SARIMAX-MA,
+((1,1,1)(0,0,1)\emph{\{{[}7{]}\}), y SARIMAX-AR,
+((1,1,1)(1,0,0)}\{{[}7{]}\}). Ambos utilizan (d=1), (D=0) y periodo
+semanal siete. La selección de (d=1) se tomó en la etapa de refinamiento
+porque mejoró el diagnóstico Ljung--Box, aunque los modelos con (d=0)
+mostraran AIC y BIC inferiores.
+
+\section{Límites de
+interpretación}\label{luxedmites-de-interpretaciuxf3n}
+
+La evaluación es condicional a los órdenes SARIMAX y a los regresores
+seleccionados antes del backtest; no repite la selección completa dentro
+de cada origen. Los contrastes Diebold--Mariano se calculan por bloque y
+horizonte con un máximo de 25 orígenes en cada comparación, lo que
+limita su potencia. Por último, la subcobertura empírica observada
+impide presentar los intervalos SARIMAX como incertidumbre bien
+calibrada. La serie utilizada termina el 31 de agosto de 2021; por ello,
+los resultados describen el periodo observado y no garantizan que el
+desempeño se mantenga bajo condiciones posteriores.
+
+\section{Trabajo futuro}\label{trabajo-futuro}
+
+Una continuación natural consiste en actualizar la serie con una fuente
+que permita identificar de manera consistente los incidentes de
+motocicleta, mantener el protocolo de validación sin información futura
+y recalibrar los intervalos con métodos que atiendan la subcobertura
+observada. También sería útil incorporar la incertidumbre del proceso de
+selección de órdenes y regresores dentro de la validación, para que el
+desempeño reportado refleje el procedimiento completo y no solo las
+especificaciones finalistas.
+
+\chapter*{Declaración de
+contribuciones}\label{declaraciuxf3n-de-contribuciones}
+\addcontentsline{toc}{chapter}{Declaración de contribuciones}
+
+\textbf{Espacio reservado para que el equipo describa y confirme los
+aportes de cada integrante.}
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Integrante & Contribución al proyecto \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Juan Manuel Diaz Larrea & Por completar por el equipo. \\
+Angie Melissa Montoya Urrego & Por completar por el equipo. \\
+Sofia Valentina López Ramírez & Por completar por el equipo. \\
+\end{longtable}
+
+\chapter*{Declaración de uso de inteligencia
+artificial}\label{declaraciuxf3n-de-uso-de-inteligencia-artificial}
+\addcontentsline{toc}{chapter}{Declaración de uso de inteligencia
+artificial}
+
+\textbf{Espacio reservado. Esta declaración debe ser completada y
+revisada por el equipo antes de la entrega.}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Herramienta & Tarea & Alcance del uso \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Por completar & Por completar & Por completar \\
+\end{longtable}
+
+\phantomsection\label{refs}
+\begin{CSLReferences}{1}{0}
+\bibitem[\citeproctext]{ref-ArangoUribe2026}
+Arango Uribe, Marta Luz, Enrique Quiceno Rúa, y Cristian David Correa
+Álvarez. 2026. {«Georeferenced Dataset on Road Traffic Incidents and
+Fatalities in Medell{í}n, Colombia (2008--2025)»}. \emph{Data} 11 (4):
+67. \url{https://doi.org/10.3390/data11040067}.
+
+\bibitem[\citeproctext]{ref-BoxCox1964}
+Box, George E. P., y David R. Cox. 1964. {«An Analysis of
+Transformations»}. \emph{Journal of the Royal Statistical Society:
+Series B (Methodological)} 26 (2): 211-43.
+\url{https://doi.org/10.1111/j.2517-6161.1964.tb00553.x}.
+
+\bibitem[\citeproctext]{ref-BoxTiao1975}
+Box, George E. P., y George C. Tiao. 1975. {«Intervention Analysis with
+Applications to Economic and Environmental Problems»}. \emph{Journal of
+the American Statistical Association} 70 (349): 70-79.
+\url{https://doi.org/10.1080/01621459.1975.10480264}.
+
+\bibitem[\citeproctext]{ref-BrijsKarlisWets2008}
+Brijs, Tom, Dimitris Karlis, y Geert Wets. 2008. {«Studying the Effect
+of Weather Conditions on Daily Crash Counts Using a Discrete Time-Series
+Model»}. \emph{Accident Analysis and Prevention} 40 (3): 1180-90.
+\url{https://doi.org/10.1016/j.aap.2008.01.001}.
+
+\bibitem[\citeproctext]{ref-BrockwellDavis2016}
+Brockwell, Peter J., y Richard A. Davis. 2016. \emph{Introduction to
+Time Series and Forecasting}. 3.ª ed. Springer Texts en Statistics.
+Springer. \url{https://doi.org/10.1007/978-3-319-29854-2}.
+
+\bibitem[\citeproctext]{ref-CaiDi2023}
+Cai, B., y Q. Di. 2023. {«Different Forecasting Model Comparison for
+Near Future Crash Prediction»}. \emph{Applied Sciences} 13 (2): 759.
+\url{https://doi.org/10.3390/app13020759}.
+
+\bibitem[\citeproctext]{ref-ChenLiu1993}
+Chen, Chung, y Lon-Mu Liu. 1993. {«Joint Estimation of Model Parameters
+and Outlier Effects in Time Series»}. \emph{Journal of the American
+Statistical Association} 88 (421): 284-97.
+\url{https://doi.org/10.1080/01621459.1993.10594321}.
+
+\bibitem[\citeproctext]{ref-CoolsMoonsWets2009}
+Cools, M., E. Moons, y G. Wets. 2009. {«Investigating the Variability in
+Daily Traffic Counts through Use of ARIMAX and SARIMAX Models: Assessing
+the Effect of Holidays on Two Site Locations»}. \emph{Transportation
+Research Record} 2136 (1): 57-66. \url{https://doi.org/10.3141/2136-07}.
+
+\bibitem[\citeproctext]{ref-DickeyFuller1979}
+Dickey, David A., y Wayne A. Fuller. 1979. {«Distribution of the
+Estimators for Autoregressive Time Series with a Unit Root»}.
+\emph{Journal of the American Statistical Association} 74 (366a):
+427-31. \url{https://doi.org/10.1080/01621459.1979.10482531}.
+
+\bibitem[\citeproctext]{ref-DieboldMariano1995}
+Diebold, Francis X., y Roberto S. Mariano. 1995. {«Comparing Predictive
+Accuracy»}. \emph{Journal of Business and Economic Statistics} 13 (3):
+253-63. \url{https://doi.org/10.1080/07350015.1995.10524599}.
+
+\bibitem[\citeproctext]{ref-GavrilovEtAl2026}
+Gavrilov, Igor, Pavel Hrubeš, y Emil Pelikán. 2026. {«Hybrid
+SARIMA-Recurrent Neural Network Approach for Road Accident
+Forecasting»}. \emph{European Transport Research Review} 18: 72.
+\url{https://doi.org/10.1186/s12544-026-00835-z}.
+
+\bibitem[\citeproctext]{ref-GorzelanczykEtAl2023}
+Gorzelanczyk, P., T. Kalina, M. Jurkovič, y M. Mohanty. 2023.
+{«Forecasting the Number of Road Accidents in Poland by Day of the Week
+and the Impact of Pandemics and Pandemic-Induced Changes»}. \emph{Cogent
+Engineering} 10 (1): 2185956.
+\url{https://doi.org/10.1080/23311916.2023.2185956}.
+
+\bibitem[\citeproctext]{ref-HarveyLeybourneNewbold1997}
+Harvey, David, Stephen Leybourne, y Paul Newbold. 1997. {«Testing the
+Equality of Prediction Mean Squared Errors»}. \emph{International
+Journal of Forecasting} 13 (2): 281-91.
+\url{https://doi.org/10.1016/S0169-2070(96)00719-4}.
+
+\bibitem[\citeproctext]{ref-HyllebergEtAl1990}
+Hylleberg, S., R. F. Engle, C. W. J. Granger, y B. S. Yoo. 1990.
+{«Seasonal Integration and Cointegration»}. \emph{Journal of
+Econometrics} 44 (1--2): 215-38.
+\url{https://doi.org/10.1016/0304-4076(90)90080-D}.
+
+\bibitem[\citeproctext]{ref-HyndmanKoehler2006}
+Hyndman, Rob J., y Anne B. Koehler. 2006. {«Another Look at Measures of
+Forecast Accuracy»}. \emph{International Journal of Forecasting} 22 (4):
+679-88. \url{https://doi.org/10.1016/j.ijforecast.2006.03.001}.
+
+\bibitem[\citeproctext]{ref-KwiatkowskiEtAl1992}
+Kwiatkowski, Denis, Peter C. B. Phillips, Peter Schmidt, y Yongcheol
+Shin. 1992. {«Testing the Null Hypothesis of Stationarity against the
+Alternative of a Unit Root»}. \emph{Journal of Econometrics} 54 (1--3):
+159-78. \url{https://doi.org/10.1016/0304-4076(92)90104-Y}.
+
+\bibitem[\citeproctext]{ref-NassiriEtAl2023Heliyon}
+Nassiri, Habibollah, Seyed Iman Mohammadpour, y Mohammad Dahaghin.
+2023a. {«Forecasting Time Trend of Road Traffic Crashes in Iran Using
+the Macro-Scale Traffic Flow Characteristics»}. \emph{Heliyon} 9 (3):
+e14481. \url{https://doi.org/10.1016/j.heliyon.2023.e14481}.
+
+\bibitem[\citeproctext]{ref-NassiriEtAl2023TIP}
+---------. 2023b. {«Forecasting Time Trends of Fatal Motor Vehicle
+Crashes in Iran Using an Ensemble Learning Algorithm»}. \emph{Traffic
+Injury Prevention} 24 (1): 44-49.
+\url{https://doi.org/10.1080/15389588.2022.2130279}.
+
+\bibitem[\citeproctext]{ref-Schwarz1978}
+Schwarz, Gideon. 1978. {«Estimating the Dimension of a Model»}.
+\emph{The Annals of Statistics} 6 (2): 461-64.
+\url{https://doi.org/10.1214/aos/1176344136}.
+
+\bibitem[\citeproctext]{ref-SrikummoonEtAl2026}
+Srikummoon, Pimwarat, Patrinee Traisathit, Kaweesak Chittawatanarat,
+Kamtone Chandacham, Areerat Kittikhunakon, Thippapha Piriyahaphan,
+Suttipong Kawilapat, y Narain Chotirosniramit. 2026. {«Time-Series-Based
+Forecasting of Accident-Related Referrals to Maharaj Nakorn Chiang Mai
+Hospital, Northern Thailand, during Each Year and Especially the Seven
+Dangerous Days Periods»}. \emph{BMC Public Health} 26: 572.
+\url{https://doi.org/10.1186/s12889-026-26304-9}.
+
+\end{CSLReferences}
+
+
+
+
+\end{document}

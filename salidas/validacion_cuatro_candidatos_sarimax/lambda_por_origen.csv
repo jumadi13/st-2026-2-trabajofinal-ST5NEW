@@ -1,0 +1,151 @@
+"id_origen","bloque","fecha_origen","ventana","lambda"
+1,"Prepandemia 2019",2019-11-01,"deslizante",0.5
+2,"Prepandemia 2019",2019-11-02,"deslizante",0.5
+3,"Prepandemia 2019",2019-11-03,"deslizante",0.5
+4,"Prepandemia 2019",2019-11-04,"deslizante",0.5
+5,"Prepandemia 2019",2019-11-05,"deslizante",0.5
+6,"Prepandemia 2019",2019-11-06,"deslizante",0.5
+7,"Prepandemia 2019",2019-11-07,"deslizante",0.5
+8,"Prepandemia 2019",2019-11-08,"deslizante",0.5
+9,"Prepandemia 2019",2019-11-09,"deslizante",0.5
+10,"Prepandemia 2019",2019-11-10,"deslizante",0.5
+11,"Prepandemia 2019",2019-11-11,"deslizante",0.5
+12,"Prepandemia 2019",2019-11-12,"deslizante",0.5
+13,"Prepandemia 2019",2019-11-13,"deslizante",0.5
+14,"Prepandemia 2019",2019-11-14,"deslizante",0.5
+15,"Prepandemia 2019",2019-11-15,"deslizante",0.5
+16,"Prepandemia 2019",2019-11-16,"deslizante",0.5
+17,"Prepandemia 2019",2019-11-17,"deslizante",0.5
+18,"Prepandemia 2019",2019-11-18,"deslizante",0.5
+19,"Prepandemia 2019",2019-11-19,"deslizante",0.5
+20,"Prepandemia 2019",2019-11-20,"deslizante",0.5
+21,"Prepandemia 2019",2019-11-21,"deslizante",0.5
+22,"Prepandemia 2019",2019-11-22,"deslizante",0.5
+23,"Prepandemia 2019",2019-11-23,"deslizante",0.5
+24,"Prepandemia 2019",2019-11-24,"deslizante",0.5
+25,"Prepandemia 2019",2019-11-25,"deslizante",0.5
+26,"Transicion de restricciones 2020",2020-03-09,"deslizante",0.5
+27,"Transicion de restricciones 2020",2020-03-10,"deslizante",0.5
+28,"Transicion de restricciones 2020",2020-03-11,"deslizante",0.5
+29,"Transicion de restricciones 2020",2020-03-12,"deslizante",0.5
+30,"Transicion de restricciones 2020",2020-03-13,"deslizante",0.5
+31,"Transicion de restricciones 2020",2020-03-14,"deslizante",0.5
+32,"Transicion de restricciones 2020",2020-03-15,"deslizante",0.5
+33,"Transicion de restricciones 2020",2020-03-16,"deslizante",0.5
+34,"Transicion de restricciones 2020",2020-03-17,"deslizante",0.5
+35,"Transicion de restricciones 2020",2020-03-18,"deslizante",0.5
+36,"Transicion de restricciones 2020",2020-03-19,"deslizante",0.5
+37,"Transicion de restricciones 2020",2020-03-20,"deslizante",0.5
+38,"Transicion de restricciones 2020",2020-03-21,"deslizante",0.5
+39,"Transicion de restricciones 2020",2020-03-22,"deslizante",0.5
+40,"Transicion de restricciones 2020",2020-03-23,"deslizante",0.5
+41,"Transicion de restricciones 2020",2020-03-24,"deslizante",0.5
+42,"Transicion de restricciones 2020",2020-03-25,"deslizante",0.5
+43,"Transicion de restricciones 2020",2020-03-26,"deslizante",0.5
+44,"Transicion de restricciones 2020",2020-03-27,"deslizante",0.5
+45,"Transicion de restricciones 2020",2020-03-28,"deslizante",0.5
+46,"Transicion de restricciones 2020",2020-03-29,"deslizante",0.5
+47,"Transicion de restricciones 2020",2020-03-30,"deslizante",0.5
+48,"Transicion de restricciones 2020",2020-03-31,"deslizante",0.5
+49,"Transicion de restricciones 2020",2020-04-01,"deslizante",0.5
+50,"Transicion de restricciones 2020",2020-04-02,"deslizante",0.5
+51,"Regimen reciente 2021",2021-07-24,"deslizante",0.5
+52,"Regimen reciente 2021",2021-07-25,"deslizante",0.5
+53,"Regimen reciente 2021",2021-07-26,"deslizante",0.5
+54,"Regimen reciente 2021",2021-07-27,"deslizante",0.5
+55,"Regimen reciente 2021",2021-07-28,"deslizante",0.5
+56,"Regimen reciente 2021",2021-07-29,"deslizante",0.5
+57,"Regimen reciente 2021",2021-07-30,"deslizante",0.5
+58,"Regimen reciente 2021",2021-07-31,"deslizante",0.5
+59,"Regimen reciente 2021",2021-08-01,"deslizante",0.5
+60,"Regimen reciente 2021",2021-08-02,"deslizante",0.5
+61,"Regimen reciente 2021",2021-08-03,"deslizante",0.5
+62,"Regimen reciente 2021",2021-08-04,"deslizante",0.5
+63,"Regimen reciente 2021",2021-08-05,"deslizante",0.5
+64,"Regimen reciente 2021",2021-08-06,"deslizante",0.5
+65,"Regimen reciente 2021",2021-08-07,"deslizante",0.5
+66,"Regimen reciente 2021",2021-08-08,"deslizante",0.5
+67,"Regimen reciente 2021",2021-08-09,"deslizante",0.5
+68,"Regimen reciente 2021",2021-08-10,"deslizante",0.5
+69,"Regimen reciente 2021",2021-08-11,"deslizante",0.5
+70,"Regimen reciente 2021",2021-08-12,"deslizante",0.5
+71,"Regimen reciente 2021",2021-08-13,"deslizante",0.5
+72,"Regimen reciente 2021",2021-08-14,"deslizante",0.5
+73,"Regimen reciente 2021",2021-08-15,"deslizante",0.5
+74,"Regimen reciente 2021",2021-08-16,"deslizante",0.5
+75,"Regimen reciente 2021",2021-08-17,"deslizante",0.5
+1,"Prepandemia 2019",2019-11-01,"expansiva",0.7
+2,"Prepandemia 2019",2019-11-02,"expansiva",0.7
+3,"Prepandemia 2019",2019-11-03,"expansiva",0.7
+4,"Prepandemia 2019",2019-11-04,"expansiva",0.7
+5,"Prepandemia 2019",2019-11-05,"expansiva",0.7
+6,"Prepandemia 2019",2019-11-06,"expansiva",0.7
+7,"Prepandemia 2019",2019-11-07,"expansiva",0.7
+8,"Prepandemia 2019",2019-11-08,"expansiva",0.7
+9,"Prepandemia 2019",2019-11-09,"expansiva",0.7
+10,"Prepandemia 2019",2019-11-10,"expansiva",0.7
+11,"Prepandemia 2019",2019-11-11,"expansiva",0.7
+12,"Prepandemia 2019",2019-11-12,"expansiva",0.7
+13,"Prepandemia 2019",2019-11-13,"expansiva",0.7
+14,"Prepandemia 2019",2019-11-14,"expansiva",0.7
+15,"Prepandemia 2019",2019-11-15,"expansiva",0.7
+16,"Prepandemia 2019",2019-11-16,"expansiva",0.7
+17,"Prepandemia 2019",2019-11-17,"expansiva",0.7
+18,"Prepandemia 2019",2019-11-18,"expansiva",0.7
+19,"Prepandemia 2019",2019-11-19,"expansiva",0.7
+20,"Prepandemia 2019",2019-11-20,"expansiva",0.7
+21,"Prepandemia 2019",2019-11-21,"expansiva",0.7
+22,"Prepandemia 2019",2019-11-22,"expansiva",0.7
+23,"Prepandemia 2019",2019-11-23,"expansiva",0.7
+24,"Prepandemia 2019",2019-11-24,"expansiva",0.7
+25,"Prepandemia 2019",2019-11-25,"expansiva",0.7
+26,"Transicion de restricciones 2020",2020-03-09,"expansiva",0.7
+27,"Transicion de restricciones 2020",2020-03-10,"expansiva",0.7
+28,"Transicion de restricciones 2020",2020-03-11,"expansiva",0.7
+29,"Transicion de restricciones 2020",2020-03-12,"expansiva",0.7
+30,"Transicion de restricciones 2020",2020-03-13,"expansiva",0.7
+31,"Transicion de restricciones 2020",2020-03-14,"expansiva",0.7
+32,"Transicion de restricciones 2020",2020-03-15,"expansiva",0.7
+33,"Transicion de restricciones 2020",2020-03-16,"expansiva",0.7
+34,"Transicion de restricciones 2020",2020-03-17,"expansiva",0.7
+35,"Transicion de restricciones 2020",2020-03-18,"expansiva",0.7
+36,"Transicion de restricciones 2020",2020-03-19,"expansiva",0.7
+37,"Transicion de restricciones 2020",2020-03-20,"expansiva",0.7
+38,"Transicion de restricciones 2020",2020-03-21,"expansiva",0.7
+39,"Transicion de restricciones 2020",2020-03-22,"expansiva",0.7
+40,"Transicion de restricciones 2020",2020-03-23,"expansiva",0.7
+41,"Transicion de restricciones 2020",2020-03-24,"expansiva",0.7
+42,"Transicion de restricciones 2020",2020-03-25,"expansiva",0.7
+43,"Transicion de restricciones 2020",2020-03-26,"expansiva",0.7
+44,"Transicion de restricciones 2020",2020-03-27,"expansiva",0.7
+45,"Transicion de restricciones 2020",2020-03-28,"expansiva",0.7
+46,"Transicion de restricciones 2020",2020-03-29,"expansiva",0.7
+47,"Transicion de restricciones 2020",2020-03-30,"expansiva",0.7
+48,"Transicion de restricciones 2020",2020-03-31,"expansiva",0.7
+49,"Transicion de restricciones 2020",2020-04-01,"expansiva",0.7
+50,"Transicion de restricciones 2020",2020-04-02,"expansiva",0.7
+51,"Regimen reciente 2021",2021-07-24,"expansiva",0.7
+52,"Regimen reciente 2021",2021-07-25,"expansiva",0.7
+53,"Regimen reciente 2021",2021-07-26,"expansiva",0.7
+54,"Regimen reciente 2021",2021-07-27,"expansiva",0.7
+55,"Regimen reciente 2021",2021-07-28,"expansiva",0.7
+56,"Regimen reciente 2021",2021-07-29,"expansiva",0.7
+57,"Regimen reciente 2021",2021-07-30,"expansiva",0.7
+58,"Regimen reciente 2021",2021-07-31,"expansiva",0.7
+59,"Regimen reciente 2021",2021-08-01,"expansiva",0.7
+60,"Regimen reciente 2021",2021-08-02,"expansiva",0.7
+61,"Regimen reciente 2021",2021-08-03,"expansiva",0.7
+62,"Regimen reciente 2021",2021-08-04,"expansiva",0.7
+63,"Regimen reciente 2021",2021-08-05,"expansiva",0.7
+64,"Regimen reciente 2021",2021-08-06,"expansiva",0.7
+65,"Regimen reciente 2021",2021-08-07,"expansiva",0.7
+66,"Regimen reciente 2021",2021-08-08,"expansiva",0.7
+67,"Regimen reciente 2021",2021-08-09,"expansiva",0.7
+68,"Regimen reciente 2021",2021-08-10,"expansiva",0.7
+69,"Regimen reciente 2021",2021-08-11,"expansiva",0.7
+70,"Regimen reciente 2021",2021-08-12,"expansiva",0.7
+71,"Regimen reciente 2021",2021-08-13,"expansiva",0.7
+72,"Regimen reciente 2021",2021-08-14,"expansiva",0.7
+73,"Regimen reciente 2021",2021-08-15,"expansiva",0.7
+74,"Regimen reciente 2021",2021-08-16,"expansiva",0.7
+75,"Regimen reciente 2021",2021-08-17,"expansiva",0.7

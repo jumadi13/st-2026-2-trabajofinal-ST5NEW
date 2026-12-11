@@ -42,5 +42,4 @@ Fecha       | Tipo | Efecto       | Error estandar | t
 SERIE AJUSTADA
 La serie ajustada provisional tiene 2435 observaciones, con fechas 2015-01-01 a 2021-08-31. La identidad serie_ajustada = serie_boxcox_original - efecto_atipicos se verifico numericamente (error maximo < 1.1e-13).
 
-Interpretacion: el estado OK confirma ejecucion, no atribucion causal. Los efectos son provisionales hasta la revision contextual documentada.
-El registro extenso original se conserva en historico_registros_extensos_20261208_153211/.
+Interpretacion: el estado OK confirma la ejecucion y no implica atribucion causal. La revision contextual por fecha y tipo esta en revision_manual_eventos_finales.csv.

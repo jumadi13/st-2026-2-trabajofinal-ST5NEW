@@ -166,6 +166,26 @@ proyectar_efectos_atipicos_futuros_cuatro <- function(tso, n_train, horizonte,
   contribucion
 }
 
+# Ejecuta una simulacion con semilla fija y restaura el estado aleatorio global.
+# Esto permite que el bootstrap sea reproducible sin alterar simulaciones posteriores.
+con_semilla_bootstrap_cuatro <- function(seed, expr) {
+  expr <- substitute(expr)
+  envir <- parent.frame()
+  habia_semilla <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (habia_semilla) {
+    semilla_original <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  }
+  on.exit({
+    if (habia_semilla) {
+      assign(".Random.seed", semilla_original, envir = .GlobalEnv)
+    } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      rm(".Random.seed", envir = .GlobalEnv)
+    }
+  }, add = TRUE)
+  set.seed(as.integer(seed))
+  eval(expr, envir = envir)
+}
+
 pronosticar_sarimax_candidato_origen <- function(spec, conteos, fechas,
                                                   indices_train, indices_future,
                                                   xreg_calendario,
@@ -176,12 +196,22 @@ pronosticar_sarimax_candidato_origen <- function(spec, conteos, fechas,
                                                   maxit_atipicos = 1L,
                                                   maxit_iloop = 4L,
                                                   maxit_oloop = 4L,
-                                                  periodo = 7L) {
+                                                  periodo = 7L,
+                                                  bootstrap_npaths = 0L,
+                                                  bootstrap_seed = 20261210L) {
   fechas_train <- fechas[indices_train]
   fechas_future <- fechas[indices_future]
   y_train <- as.numeric(conteos[indices_train])
   if (any(!is.finite(y_train)) || any(y_train <= 0)) {
     stop("El entrenamiento SARIMAX contiene valores no positivos o no finitos.", call. = FALSE)
+  }
+  bootstrap_npaths <- as.integer(bootstrap_npaths)
+  bootstrap_seed <- as.integer(bootstrap_seed)
+  if (length(bootstrap_npaths) != 1L || is.na(bootstrap_npaths) || bootstrap_npaths < 0L) {
+    stop("bootstrap_npaths debe ser cero (desactivado) o un entero positivo.", call. = FALSE)
+  }
+  if (length(bootstrap_seed) != 1L || is.na(bootstrap_seed)) {
+    stop("bootstrap_seed debe ser un entero válido.", call. = FALSE)
   }
   y_bc <- forecast::BoxCox(y_train, lambda = lambda)
   y_bc_ts <- stats::ts(as.numeric(y_bc), frequency = periodo)
@@ -295,8 +325,69 @@ pronosticar_sarimax_candidato_origen <- function(spec, conteos, fechas,
   fc$upper <- desplazar_intervalos(fc$upper)
 
   inv <- revertir_forecast_boxcox_cuatro(fc, lambda, length(indices_future))
+
+  # Intervalos percentiles por bootstrap de innovaciones. Se simula desde el
+  # ajuste ARIMA en escala Box-Cox, condicionado al historial y a los xreg
+  # futuros. Después se reincorpora a cada límite el efecto futuro de los
+  # atípicos Chen-Liu y se invierte la transformación, igual que en la banda
+  # analítica. El ajuste, sus coeficientes, lambda y los efectos detectados
+  # permanecen fijos durante las simulaciones.
+  inv_bootstrap <- NULL
+  if (bootstrap_npaths > 0L) {
+    # Se simula cada trayectoria directamente con simulate.Arima para pasar
+    # explícitamente la matriz futura de regresores. Esto garantiza que cada
+    # ruta incluya los efectos conocidos de calendario y de la intervención.
+    # Las innovaciones se remuestrean con reemplazo desde los residuos del
+    # ARIMA ajustado; los percentiles se calculan por horizonte (tipo 8).
+    horizonte_boot <- length(indices_future)
+    trayectorias_boot <- con_semilla_bootstrap_cuatro(
+      bootstrap_seed,
+      matrix(
+        vapply(seq_len(bootstrap_npaths), function(b) {
+          as.numeric(stats::simulate(
+            ajuste,
+            nsim = horizonte_boot,
+            xreg = xreg_future,
+            future = TRUE,
+            bootstrap = TRUE
+          ))
+        }, numeric(horizonte_boot)),
+        nrow = horizonte_boot,
+        ncol = bootstrap_npaths
+      )
+    )
+    if (!is.matrix(trayectorias_boot) ||
+        !identical(dim(trayectorias_boot), c(horizonte_boot, bootstrap_npaths)) ||
+        any(!is.finite(trayectorias_boot))) {
+      stop("El bootstrap SARIMAX produjo trayectorias no finitas o con dimensiones incorrectas.",
+           call. = FALSE)
+    }
+    cuantiles_boot <- function(prob) {
+      apply(trayectorias_boot, 1L, stats::quantile,
+            probs = prob, na.rm = FALSE, names = FALSE, type = 8)
+    }
+    fc_boot <- list(
+      mean = fc$mean,
+      se = fc$se,
+      lower = cbind("80%" = cuantiles_boot(0.10),
+                    "95%" = cuantiles_boot(0.025)),
+      upper = cbind("80%" = cuantiles_boot(0.90),
+                    "95%" = cuantiles_boot(0.975))
+    )
+    # Reincorpora la trayectoria futura estimada de Chen--Liu en la misma
+    # escala transformada antes de invertir Box--Cox, como en la banda analítica.
+    fc_boot$lower <- desplazar_intervalos(fc_boot$lower)
+    fc_boot$upper <- desplazar_intervalos(fc_boot$upper)
+    inv_bootstrap <- revertir_forecast_boxcox_cuatro(
+      fc_boot, lambda, horizonte_boot
+    )
+  }
+
   list(
     pronostico = inv,
+    pronostico_bootstrap = inv_bootstrap,
+    npaths_bootstrap = bootstrap_npaths,
+    semilla_bootstrap = bootstrap_seed,
     n_atipicos = n_atipicos,
     estado_tso = estado_tso,
     intervencion_incluida = intervencion_incluida,

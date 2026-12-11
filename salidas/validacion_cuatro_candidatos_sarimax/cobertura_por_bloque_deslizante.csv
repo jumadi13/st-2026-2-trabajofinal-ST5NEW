@@ -1,0 +1,169 @@
+"ventana","bloque","modelo","horizonte","n","n_intervalos80","n_intervalos95","cobertura80","cobertura95","ancho80","ancho95"
+"deslizante","Prepandemia 2019","ETS",1,25,25,25,0.72,0.92,38.1341884786363,58.3212084533077
+"deslizante","Prepandemia 2019","ETS",2,25,25,25,0.72,0.92,38.4803430326232,58.8506061592911
+"deslizante","Prepandemia 2019","ETS",3,25,25,25,0.8,0.92,39.3706068076337,60.2121471090849
+"deslizante","Prepandemia 2019","ETS",4,25,25,25,0.84,0.92,39.6864865596762,60.6952435010632
+"deslizante","Prepandemia 2019","ETS",5,25,25,25,0.8,0.92,39.784908678448,60.845767142297
+"deslizante","Prepandemia 2019","ETS",6,25,25,25,0.8,0.92,39.4684170715536,60.3617349990734
+"deslizante","Prepandemia 2019","ETS",7,25,25,25,0.76,0.96,39.7590054953761,60.8061516424056
+"deslizante","Prepandemia 2019","ETS",8,25,25,25,0.68,0.92,39.8678196845637,60.9725685838292
+"deslizante","Prepandemia 2019","ETS",9,25,25,25,0.72,0.88,40.1982348038995,61.4778949017526
+"deslizante","Prepandemia 2019","ETS",10,25,25,25,0.72,0.88,41.1099902418389,62.8723045135971
+"deslizante","Prepandemia 2019","ETS",11,25,25,25,0.76,0.92,41.4154674694493,63.3394916173474
+"deslizante","Prepandemia 2019","ETS",12,25,25,25,0.76,0.92,41.4732821335107,63.4279115158402
+"deslizante","Prepandemia 2019","ETS",13,25,25,25,0.8,0.92,41.1536432225711,62.9390659864503
+"deslizante","Prepandemia 2019","ETS",14,25,25,25,0.84,0.92,41.4532353413892,63.3972525930001
+"deslizante","Prepandemia 2019","Ingenuo estacional",1,25,25,25,0.88,0.96,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",2,25,25,25,0.84,0.96,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",3,25,25,25,0.84,0.96,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",4,25,25,25,0.8,0.96,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",5,25,25,25,0.76,0.92,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",6,25,25,25,0.72,0.92,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",7,25,25,25,0.72,0.92,44.2634854516064,67.695159249011
+"deslizante","Prepandemia 2019","Ingenuo estacional",8,25,25,25,0.96,1,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",9,25,25,25,0.96,1,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",10,25,25,25,0.92,0.96,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",11,25,25,25,0.92,0.96,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",12,25,25,25,0.92,0.96,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",13,25,25,25,0.92,0.96,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","Ingenuo estacional",14,25,25,25,0.92,0.96,62.5980214435659,95.7354123169578
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",1,25,25,25,0.72,0.84,28.7992156150587,44.0445994574802
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",2,25,25,25,0.68,0.8,29.1844685095971,44.6337929152668
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",3,25,25,25,0.76,0.8,29.5547848230509,45.2001428435654
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",4,25,25,25,0.64,0.84,29.9542906456127,45.8111342737092
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",5,25,25,25,0.68,0.72,30.0724621387498,45.9918619765774
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",6,25,25,25,0.6,0.72,29.9760251549963,45.8443743373623
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",7,25,25,25,0.68,0.72,30.0740343255139,45.9942664287411
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",8,25,25,25,0.64,0.76,30.2874837487895,46.3207091512883
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",9,25,25,25,0.64,0.72,30.4108026367021,46.5093091151294
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",10,25,25,25,0.6,0.68,30.7220397048914,46.9853051348803
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",11,25,25,25,0.6,0.72,31.0295444315568,47.4555930308526
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",12,25,25,25,0.6,0.8,31.1182041869932,47.5911864257698
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",13,25,25,25,0.64,0.8,30.799239750301,47.1033724157262
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(0,0,1)[7]",14,25,25,25,0.68,0.84,30.9098922973646,47.2726008829008
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",1,25,25,25,0.72,0.84,28.8331879341082,44.0965556359114
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",2,25,25,25,0.68,0.8,29.2254714433877,44.6965014910671
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",3,25,25,25,0.76,0.8,29.6033702389721,45.2744478250734
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",4,25,25,25,0.64,0.84,30.0049771964405,45.8886526637561
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",5,25,25,25,0.68,0.72,30.1239743840317,46.0706431573194
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",6,25,25,25,0.6,0.72,30.0412091327821,45.9440646286187
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",7,25,25,25,0.68,0.72,30.1471388001661,46.1060700746335
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",8,25,25,25,0.64,0.76,30.3537275230017,46.4220202613103
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",9,25,25,25,0.64,0.72,30.4856142472225,46.62372360003
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",10,25,25,25,0.6,0.68,30.8014367339625,47.1067324122859
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",11,25,25,25,0.6,0.72,31.1131945786114,47.5835248909013
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",12,25,25,25,0.6,0.8,31.1966371526217,47.7111392953737
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",13,25,25,25,0.64,0.8,30.8969408794383,47.2527933984681
+"deslizante","Prepandemia 2019","SARIMAX(1,1,1)(1,0,0)[7]",14,25,25,25,0.68,0.84,31.0102819247425,47.4261335688825
+"deslizante","Regimen reciente 2021","ETS",1,25,25,25,0.8,0.96,40.6601345174217,62.18430955358
+"deslizante","Regimen reciente 2021","ETS",2,25,25,25,0.8,0.96,42.1200152438803,64.4170044544419
+"deslizante","Regimen reciente 2021","ETS",3,25,25,25,0.8,0.96,43.3715666842647,66.3310872068672
+"deslizante","Regimen reciente 2021","ETS",4,25,25,25,0.84,0.96,44.344241975248,67.8186656939406
+"deslizante","Regimen reciente 2021","ETS",5,25,25,25,0.84,1,45.2084187613054,69.1403100370055
+"deslizante","Regimen reciente 2021","ETS",6,25,25,25,0.84,0.96,46.4409797485034,71.0253493975798
+"deslizante","Regimen reciente 2021","ETS",7,25,25,25,0.8,1,47.3797090482769,72.461011971178
+"deslizante","Regimen reciente 2021","ETS",8,25,25,25,0.88,1,48.4005851938327,74.0223073039298
+"deslizante","Regimen reciente 2021","ETS",9,25,25,25,0.84,1,49.7028699342445,76.0139799431329
+"deslizante","Regimen reciente 2021","ETS",10,25,25,25,0.92,1,50.7906376146301,77.677577050282
+"deslizante","Regimen reciente 2021","ETS",11,25,25,25,0.92,1,51.5787019851872,78.8828174989056
+"deslizante","Regimen reciente 2021","ETS",12,25,25,25,0.96,1,52.2611531945062,79.926536555893
+"deslizante","Regimen reciente 2021","ETS",13,25,25,25,0.96,1,53.362070823689,81.6102447742405
+"deslizante","Regimen reciente 2021","ETS",14,25,25,25,0.96,1,54.1527506266928,82.8194851816151
+"deslizante","Regimen reciente 2021","Ingenuo estacional",1,25,25,25,0.64,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",2,25,25,25,0.64,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",3,25,25,25,0.64,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",4,25,25,25,0.68,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",5,25,25,25,0.72,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",6,25,25,25,0.68,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",7,25,25,25,0.68,0.92,46.3123123843723,70.8285696452368
+"deslizante","Regimen reciente 2021","Ingenuo estacional",8,25,25,25,1,1,65.4955002788387,99.9055439070228
+"deslizante","Regimen reciente 2021","Ingenuo estacional",9,25,25,25,1,1,65.4955002788387,99.9616388599339
+"deslizante","Regimen reciente 2021","Ingenuo estacional",10,25,25,25,0.96,1,65.4955002788387,99.9575220033466
+"deslizante","Regimen reciente 2021","Ingenuo estacional",11,25,25,25,0.92,1,65.4955002788387,99.8107972443195
+"deslizante","Regimen reciente 2021","Ingenuo estacional",12,25,25,25,0.92,1,65.4955002788387,99.8153263295907
+"deslizante","Regimen reciente 2021","Ingenuo estacional",13,25,25,25,0.92,1,65.4955002788387,99.8129697603011
+"deslizante","Regimen reciente 2021","Ingenuo estacional",14,25,25,25,0.92,1,65.4955002788387,99.7981106440213
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",1,25,25,25,0.6,0.84,32.1114476328879,49.1102211912625
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",2,25,25,25,0.68,0.92,33.4169431531756,51.1068042945378
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",3,25,25,25,0.64,0.8,33.8144034158722,51.7146673108341
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",4,25,25,25,0.64,0.84,34.1126967755075,52.1708676366198
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",5,25,25,25,0.64,0.88,34.2869957612061,52.4374349318391
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",6,25,25,25,0.68,0.88,34.7178833593271,53.0964206460371
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",7,25,25,25,0.72,0.84,35.0629766321785,53.6241952625882
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",8,25,25,25,0.64,0.92,36.4678387799943,55.7727465085871
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",9,25,25,25,0.72,0.84,37.2531391413416,56.9737597699091
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",10,25,25,25,0.72,0.96,37.6883849854963,57.6394108462287
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",11,25,25,25,0.76,0.92,38.1058371496871,58.2778488373949
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",12,25,25,25,0.76,0.96,38.3550775370566,58.6590291159501
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",13,25,25,25,0.8,0.96,38.8306421577335,59.386342439821
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(0,0,1)[7]",14,25,25,25,0.76,0.96,39.2728559096318,60.062650011433
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",1,25,25,25,0.56,0.84,32.2007679242325,49.2468247886759
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",2,25,25,25,0.64,0.92,33.5057925216648,51.2426876775946
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",3,25,25,25,0.64,0.8,33.8695687131921,51.7990353525505
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",4,25,25,25,0.64,0.84,34.1782547631284,52.2711299265584
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",5,25,25,25,0.64,0.88,34.3742586622752,52.5708920223535
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",6,25,25,25,0.68,0.88,34.7521190418321,53.1487796041158
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",7,25,25,25,0.68,0.84,35.1157599667906,53.7049204067066
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",8,25,25,25,0.64,0.92,36.583332951472,55.9493796013213
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",9,25,25,25,0.72,0.88,37.3723548270683,57.156084427534
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",10,25,25,25,0.68,0.92,37.8029645052652,57.8146450998871
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",11,25,25,25,0.72,0.92,38.2336298608901,58.4732909235182
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",12,25,25,25,0.76,0.96,38.474778698709,58.8420962449318
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",13,25,25,25,0.8,0.96,38.9396971437965,59.553127648286
+"deslizante","Regimen reciente 2021","SARIMAX(1,1,1)(1,0,0)[7]",14,25,25,25,0.72,0.96,39.389381076696,60.2408598758494
+"deslizante","Transicion de restricciones 2020","ETS",1,25,25,25,0.52,0.8,28.4044278548673,43.4408236810575
+"deslizante","Transicion de restricciones 2020","ETS",2,25,25,25,0.6,0.72,28.7683875093949,43.9974519384593
+"deslizante","Transicion de restricciones 2020","ETS",3,25,25,25,0.56,0.76,28.9255082652666,44.2377473982845
+"deslizante","Transicion de restricciones 2020","ETS",4,25,25,25,0.56,0.72,29.2733529994493,44.7697300118131
+"deslizante","Transicion de restricciones 2020","ETS",5,25,25,25,0.64,0.68,29.5913881418381,45.2561227888648
+"deslizante","Transicion de restricciones 2020","ETS",6,25,25,25,0.6,0.68,30.1276029272892,46.0761925353485
+"deslizante","Transicion de restricciones 2020","ETS",7,25,25,25,0.6,0.64,31.0550024879992,47.4945277683108
+"deslizante","Transicion de restricciones 2020","ETS",8,25,25,25,0.48,0.64,31.3546910541468,47.9528618783223
+"deslizante","Transicion de restricciones 2020","ETS",9,25,25,25,0.4,0.56,31.6598979037185,48.4196354745461
+"deslizante","Transicion de restricciones 2020","ETS",10,25,25,25,0.32,0.56,31.7180765067948,48.5086119697306
+"deslizante","Transicion de restricciones 2020","ETS",11,25,25,25,0.36,0.48,32.0181193271179,48.9674878647502
+"deslizante","Transicion de restricciones 2020","ETS",12,25,25,25,0.36,0.44,32.2842145366145,49.3744453693048
+"deslizante","Transicion de restricciones 2020","ETS",13,25,25,25,0.4,0.44,32.7778124968146,50.1293383059955
+"deslizante","Transicion de restricciones 2020","ETS",14,25,25,25,0.36,0.44,33.6837241637246,51.5148106412923
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",1,25,25,25,0.6,0.68,44.0690203958069,65.1320554713467
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",2,25,25,25,0.6,0.68,43.6415747495122,64.203062396099
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",3,25,25,25,0.64,0.72,43.2986975050728,63.3610560885664
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",4,25,25,25,0.64,0.72,43.310102395858,63.2500334093293
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",5,25,25,25,0.64,0.72,43.3255942853765,62.7850353133882
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",6,25,25,25,0.64,0.72,43.3469553778675,62.6098938807546
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",7,25,25,25,0.64,0.72,43.062636423287,61.8362670937631
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",8,25,25,25,0.4,0.8,60.5501722772899,90.3378021458584
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",9,25,25,25,0.4,0.8,59.7302817946885,88.8086164870585
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",10,25,25,25,0.44,0.8,58.9968520079494,87.3693116099183
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",11,25,25,25,0.44,0.8,58.9935788322175,86.6655399288777
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",12,25,25,25,0.44,0.8,58.6358766160422,85.6102882952419
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",13,25,25,25,0.48,0.84,58.5672889012275,84.8489760885354
+"deslizante","Transicion de restricciones 2020","Ingenuo estacional",14,25,25,25,0.52,0.88,57.9001017861225,83.4898059142382
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",1,25,25,25,0.64,0.88,21.2142774142425,32.4444375145276
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",2,25,25,25,0.64,0.8,21.5767111023808,32.9987320077291
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",3,25,25,25,0.64,0.8,21.515443249932,32.9050309133382
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",4,25,25,25,0.64,0.72,21.7083756372497,33.2000955371588
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",5,25,25,25,0.6,0.68,21.8605287373108,33.4327936230365
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",6,25,25,25,0.52,0.68,22.0187377751212,33.6747534664591
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",7,25,25,25,0.48,0.64,22.1028880502469,33.8034502063874
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",8,25,25,25,0.32,0.6,22.0689609340055,33.7515631596853
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",9,25,25,25,0.32,0.52,22.2261758323443,33.9920025979893
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",10,25,25,25,0.32,0.44,22.1417695204954,33.8629142836839
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",11,25,25,25,0.32,0.44,22.3355137209206,34.1592204685118
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",12,25,25,25,0.32,0.44,22.481862873272,34.3830421823536
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",13,25,25,25,0.32,0.44,22.6955314192062,34.7104097767511
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(0,0,1)[7]",14,25,25,25,0.28,0.44,23.0854184045992,35.3061628009718
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",1,25,25,25,0.64,0.84,21.0705192023769,32.2245783022151
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",2,25,25,25,0.6,0.76,21.4115451087148,32.7461324184815
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",3,25,25,25,0.6,0.8,21.3610555116404,32.6689152432072
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",4,25,25,25,0.64,0.72,21.5460801368586,32.9518859885369
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",5,25,25,25,0.64,0.68,21.7110082845677,33.2041218237835
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",6,25,25,25,0.52,0.68,21.8814978249035,33.4648630750783
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",7,25,25,25,0.48,0.64,21.9568279140242,33.5800705045711
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",8,25,25,25,0.36,0.6,21.8755149323783,33.4557130305635
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",9,25,25,25,0.36,0.52,22.0272327049586,33.6877453405125
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",10,25,25,25,0.32,0.44,21.9593725847551,33.5839622426167
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",11,25,25,25,0.32,0.44,22.149298491318,33.8744288509083
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",12,25,25,25,0.32,0.44,22.2829082821574,34.0787673926164
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",13,25,25,25,0.32,0.44,22.5180932933429,34.4390269341607
+"deslizante","Transicion de restricciones 2020","SARIMAX(1,1,1)(1,0,0)[7]",14,25,25,25,0.28,0.44,22.902224902841,35.0259304285813

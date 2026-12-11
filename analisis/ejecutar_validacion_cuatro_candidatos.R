@@ -238,56 +238,35 @@ firma <- crear_firma_validacion_cuatro(archivos_firma, configuracion)
 carpeta_salida <- file.path(raiz, "salidas", "validacion_cuatro_candidatos_sarimax")
 carpeta_figuras <- file.path(raiz, "figs", "validacion_cuatro_candidatos_sarimax")
 archivo_firma_salida <- file.path(carpeta_salida, "firma_validacion.rds")
-firma_anterior <- NULL
+
+# La carpeta de resultados representa una sola ejecución vigente. Se elimina
+# antes de regenerarla para evitar mezclar salidas de firmas distintas.
 if (dir.exists(carpeta_salida)) {
-  firma_anterior <- if (file.exists(archivo_firma_salida)) {
-    tryCatch(readRDS(archivo_firma_salida), error = function(e) NULL)
-  } else NULL
-  if (is.null(firma_anterior) || !identical(firma_anterior$firma_id, firma$id)) {
-    carpeta_historico <- file.path(raiz, "salidas", "historico_validacion")
-    dir.create(carpeta_historico, recursive = TRUE, showWarnings = FALSE)
-    destino_historico <- file.path(
-      carpeta_historico,
-      paste0("validacion_cuatro_candidatos_sarimax_", format(Sys.time(), "%Y%m%d_%H%M%S"))
-    )
-    if (!file.rename(carpeta_salida, destino_historico)) {
-      stop("No se pudo archivar la salida previa de validacion; se detiene para no mezclar firmas.",
-           call. = FALSE)
-    }
-  } else {
-    # Los resultados se regeneran desde los checkpoints. Se eliminan tablas
-    # previas para que un fallo a mitad de esta ejecución no deje métricas
-    # antiguas con apariencia de pertenecer al intento actual.
-    archivos_previos <- list.files(carpeta_salida, full.names = TRUE,
-                                   all.files = TRUE, no.. = TRUE)
-    if (length(archivos_previos)) unlink(archivos_previos, recursive = TRUE, force = TRUE)
-  }
+  unlink(carpeta_salida, recursive = TRUE, force = TRUE)
 }
-firma_coincide <- !is.null(firma_anterior) && identical(firma_anterior$firma_id, firma$id)
 if (dir.exists(carpeta_figuras)) {
-  if (!firma_coincide) {
-    carpeta_historico_figuras <- file.path(raiz, "figs", "historico_validacion")
-    dir.create(carpeta_historico_figuras, recursive = TRUE, showWarnings = FALSE)
-    destino_figuras <- file.path(
-      carpeta_historico_figuras,
-      paste0("validacion_cuatro_candidatos_sarimax_", format(Sys.time(), "%Y%m%d_%H%M%S"))
-    )
-    if (!file.rename(carpeta_figuras, destino_figuras)) {
-      stop("No se pudieron archivar las figuras de una firma anterior; no se mezclarán gráficos.",
-           call. = FALSE)
-    }
-  } else {
-    figuras_previas <- list.files(carpeta_figuras, full.names = TRUE,
-                                  all.files = TRUE, no.. = TRUE)
-    if (length(figuras_previas)) unlink(figuras_previas, recursive = TRUE, force = TRUE)
-  }
+  unlink(carpeta_figuras, recursive = TRUE, force = TRUE)
 }
 dir.create(carpeta_salida, recursive = TRUE, showWarnings = FALSE)
 dir.create(carpeta_figuras, recursive = TRUE, showWarnings = FALSE)
-saveRDS(list(firma_id = firma$id, firma = firma$firma,
-             estado = "en_ejecucion", fecha_inicio = Sys.time()),
-        archivo_firma_salida, version = 3)
-carpeta_checkpoint <- file.path(raiz, "salidas", "validacion_checkpoint_cuatro_candidatos", firma$id)
+
+carpeta_checkpoint_raiz <- file.path(
+  raiz, "salidas", "validacion_checkpoint_cuatro_candidatos"
+)
+dir.create(carpeta_checkpoint_raiz, recursive = TRUE, showWarnings = FALSE)
+checkpoints_previos <- list.dirs(carpeta_checkpoint_raiz,
+                                recursive = FALSE, full.names = TRUE)
+raiz_checkpoint_normalizada <- normalizePath(carpeta_checkpoint_raiz,
+                                               winslash = "/", mustWork = TRUE)
+checkpoints_previos <- checkpoints_previos[
+  normalizePath(checkpoints_previos, winslash = "/", mustWork = TRUE) !=
+    raiz_checkpoint_normalizada
+]
+checkpoints_previos <- checkpoints_previos[basename(checkpoints_previos) != firma$id]
+if (length(checkpoints_previos)) {
+  unlink(checkpoints_previos, recursive = TRUE, force = TRUE)
+}
+carpeta_checkpoint <- file.path(carpeta_checkpoint_raiz, firma$id)
 forzar <- "--forzar" %in% commandArgs(trailingOnly = TRUE)
 if (forzar && dir.exists(carpeta_checkpoint)) {
   unlink(carpeta_checkpoint, recursive = TRUE, force = TRUE)

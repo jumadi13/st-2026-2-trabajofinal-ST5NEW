@@ -126,7 +126,15 @@ escribir_csv(resultado$comparacion_modelos$tabla, "comparacion_modelos_D0_D1")
 escribir_csv(resultado$comparacion_modelos$finalistas, "cuatro_candidatos_iniciales")
 escribir_csv(resultado$resumen_finalistas, "diagnostico_cuatro_candidatos")
 escribir_csv(resultado$intervencion$tabla, "estado_intervencion")
-escribir_csv(resultado$atipicos_preliminares$tabla, "atipicos_preliminares")
+if (identical(resultado$atipicos_preliminares$estado_deteccion,
+              "pendiente_no_ejecutada")) {
+  archivo_preliminares <- file.path(carpeta_salidas, "atipicos_preliminares.csv")
+  archivo_log_preliminar <- file.path(carpeta_salidas, "registro_atipicos_preliminares.log")
+  if (file.exists(archivo_preliminares)) unlink(archivo_preliminares)
+  if (file.exists(archivo_log_preliminar)) unlink(archivo_log_preliminar)
+} else {
+  escribir_csv(resultado$atipicos_preliminares$tabla, "atipicos_preliminares")
+}
 escribir_csv(resultado$candidatos_pre$pares_eacf, "pares_eacf_provisionales")
 escribir_csv(resultado$candidatos_pre$diagnostico_ventanas, "ventanas_eacf_provisionales")
 escribir_csv(resultado$candidatos_pre$candidatos, "candidatos_provisionales")

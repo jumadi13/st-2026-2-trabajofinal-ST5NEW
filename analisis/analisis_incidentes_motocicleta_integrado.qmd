@@ -1,0 +1,827 @@
+---
+title: "Análisis y pronóstico de incidentes viales de motocicleta"
+subtitle: "Equipo STVQNQ · Series de Tiempo · Pregrado en Estadística · UNAL Medellín · 2026-II"
+date: today
+author:
+  - "Juan Manuel Diaz Larrea"
+  - "Angie Melissa Montoya Urrego"
+  - "Sofia Valentina López Ramírez"
+lang: es
+bibliography: Referencias.bib
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    theme: cosmo
+    code-fold: false
+    df-print: kable
+  pdf:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    documentclass: scrreprt
+    pdf-engine: xelatex
+    geometry: margin=2.5cm
+    fontsize: 10pt
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+# Planteamiento del problema y pregunta de investigación
+
+Los incidentes viales en los que están involucradas motocicletas representan una serie de conteos diarios cuya evolución puede variar según el día de la semana, los festivos y los cambios en las condiciones de movilidad. Para una entidad encargada de la gestión de la movilidad, disponer de una proyección diaria para los días siguientes puede servir como insumo para anticipar la distribución temporal de los incidentes y apoyar la programación de actividades y recursos. En este trabajo, la Secretaría de Movilidad de Medellín se considera el usuario institucional potencial de la información; no se afirma que el pronóstico haya sido adoptado o validado mediante una consulta operativa con esa entidad.
+
+La frecuencia diaria se conserva porque permite observar la distribución de los incidentes dentro de la semana. Una cifra semanal agregada ocultaría diferencias entre días laborales, fines de semana y festivos. La frecuencia también permite estudiar un patrón estacional de siete días e incorporar indicadores del calendario colombiano. El análisis presta atención, además, al cambio de nivel observado alrededor del 21 de marzo de 2020, fecha que se representa mediante una intervención estadística.
+
+El problema metodológico consiste en determinar si los modelos SARIMAX semanales con regresores de calendario ofrecen pronósticos útiles frente a métodos de referencia que no utilizan la misma estructura exógena. No se presupone que SARIMAX sea superior: la comparación debe considerar el error por horizonte, la cobertura de los intervalos y la estabilidad al cambiar la ventana de entrenamiento o excluir el bloque temporal asociado con la transición de 2020.
+
+**Pregunta de investigación.** ¿En qué medida dos modelos SARIMAX semanales con regresores de calendario mejoran, frente al ETS automático y al ingenuo estacional semanal, el pronóstico de los conteos diarios de incidentes viales de motocicleta en Medellín para horizontes de uno a catorce días, según MASE y RMSE, y hasta qué horizonte entre siete y catorce días sus intervalos mantienen coberturas dentro de cinco puntos porcentuales de los niveles nominales del 80 % y 95 %, considerando cambios en la ventana de entrenamiento y la exclusión del bloque de transición de 2020?
+
+El valor práctico de responder esta pregunta consiste en establecer si los modelos con calendario aportan una mejora suficientemente clara para apoyar la planificación diaria y semanal, o si los métodos de referencia ofrecen resultados comparables con menor complejidad. El estudio no documenta cuál es el procedimiento operativo que utiliza actualmente la Secretaría de Movilidad ni supone que la entidad haya adoptado estos pronósticos. Una eventual mejora podría aportar información para distribuir la atención a lo largo de la semana; una mejora no distinguible de la variabilidad muestral, o intervalos mal calibrados, sería una razón para no presentar el SARIMAX como una herramienta operativa validada.
+
+Como contexto local, Arango Uribe, Quiceno Rúa y Correa Álvarez (2026) documentan una base administrativa georreferenciada de 702.540 incidentes viales de Medellín, con registros entre el 1 de enero de 2008 y el 31 de agosto de 2025. Ese trabajo aporta información sobre la disponibilidad de datos locales, pero no desarrolla un ejercicio de pronóstico ni identifica de forma suficiente el tipo de vehículo para extender la serie específica de motocicletas utilizada aquí. Por eso se cita como contexto y no como uno de los estudios empíricos de pronóstico de la revisión de literatura [@ArangoUribe2026].
+
+# Objetivo general
+
+Evaluar el desempeño predictivo de dos modelos SARIMAX semanales con regresores de calendario frente al ETS automático y al ingenuo estacional semanal para los conteos diarios de incidentes viales de motocicleta en Medellín, en horizontes de uno a catorce días, mediante validación de origen móvil y análisis de cobertura y sensibilidad.
+
+# Objetivos específicos
+
+1. **Caracterizar** la estructura temporal de los conteos diarios de incidentes viales de motocicleta, incluyendo el patrón semanal, la variación descriptiva por mes del año y el cambio observado alrededor de marzo de 2020.
+2. **Especificar** dos modelos SARIMAX semanales a partir de una matriz documentada de once regresores del calendario colombiano, mediante la identificación de la integración, estimación, selección y diagnóstico de residuos.
+3. **Comparar** la precisión predictiva de los dos SARIMAX frente al ETS automático y al ingenuo estacional semanal, mediante validación de origen móvil y métricas calculadas para horizontes de uno a catorce días.
+4. **Evaluar** la cobertura de los intervalos predictivos y la sensibilidad de los resultados a la ventana de entrenamiento y a la exclusión del bloque de transición de 2020, identificando el mayor horizonte entre siete y catorce días que cumpla simultáneamente la tolerancia de cinco puntos porcentuales para los niveles nominales del 80 % y 95 %.
+5. **Implementar** el procedimiento de pronóstico en un repositorio reproducible, un informe parametrizado y una aplicación local de consulta.
+
+Los objetivos se corresponden con los resultados presentados en las secciones de datos y caracterización, solución del problema, validación e implementación. La @tbl-trazabilidad resume esa relación para que cada objetivo tenga un producto verificable y cada bloque de resultados responda a un propósito del estudio.
+
+| Objetivo | Producto verificable en el informe o repositorio |
+|:--|:--|
+| Caracterizar la estructura temporal | Serie diaria construida, resúmenes por día de la semana, mes y año, y descripción del cambio de 2020. |
+| Especificar los SARIMAX | Matriz de once regresores de calendario, tablas de integración, identificación y refinamiento; especificaciones finales, diagnósticos residuales y resumen de atípicos. |
+| Comparar la precisión predictiva | Métricas globales y por horizonte para los cuatro métodos en ventanas expansiva y deslizante. |
+| Evaluar cobertura y sensibilidad | Coberturas por horizonte, horizonte máximo que cumple la tolerancia de cinco puntos porcentuales, contrastes Diebold–Mariano y comparación al excluir el bloque de transición. |
+| Implementar el procedimiento | Código modular, informe parametrizado y aplicación Shiny local. |
+: Correspondencia entre objetivos específicos y productos verificables. {#tbl-trazabilidad}
+
+
+# Marco teórico
+
+El análisis combina transformación de escala, pruebas de integración, identificación de la dependencia temporal y regresores para representar cambios externos. La especificación se mantiene ligada a las decisiones que se implementan en las funciones del repositorio: no se incluyen métodos que luego no intervengan en la estimación.
+
+## Notación y operadores
+
+La notación que se emplea en la solución y en la evaluación se resume en la @tbl-notacion.
+
+| Símbolo | Definición |
+|:--|:--|
+| $Y_t$ | Conteo diario de incidentes en el instante $t$. |
+| $Z_t=T_\lambda(Y_t)$ | Serie después de la transformación Box--Cox. |
+| $B$ | Operador de rezago: $BZ_t=Z_{t-1}$. |
+| $m$ | Periodo estacional; en la serie diaria, $m=7$. |
+| $\nabla=1-B$ | Diferencia regular. |
+| $\nabla_m=1-B^m$ | Diferencia estacional de periodo $m$. |
+| $d,D$ | Órdenes de diferenciación regular y estacional. |
+| $p,q,P,Q$ | Órdenes AR y MA regulares y estacionales. |
+| $\varepsilon_t$ | Innovación del modelo, con media cero y varianza constante. |
+| $X_t,\beta$ | Regresores asociados a intervenciones conocidas y sus coeficientes. |
+| $T,b,\delta$ | Fecha del evento, retardo de respuesta y parámetro de propagación. |
+| $S_t^{(T)},P_t^{(T)}$ | Funciones escalón y pulso en la fecha $T$. |
+| $\omega,\lambda_T$ | Magnitud del efecto y estadístico estandarizado para detectar un atípico en $T$. |
+| $AO,IO,LS,TC$ | Atípico aditivo, innovativo, cambio de nivel y cambio temporal. |
+| $\gamma(k),\rho(k)$ | Autocovarianza y autocorrelación al rezago $k$. |
+| $\ell(\widehat\theta),K,n$ | Log-verosimilitud, número de parámetros y tamaño efectivo de muestra. |
+| $h$ | Horizonte de pronóstico, en días desde el origen. |
+| $\widehat Y_{t+h\mid t}$ | Pronóstico de $Y_{t+h}$ construido con información disponible hasta $t$. |
+| $e_{t,h}$ | Error fuera de muestra: valor observado menos pronóstico. |
+| $Q_t$ | Escalador estacional del MASE calculado con el entrenamiento del origen $t$. |
+| $MAE,RMSE,MASE,sMAPE$ | Métricas de error predictivo definidas en la sección de evaluación. |
+| $d_t$ | Diferencia entre las pérdidas cuadráticas de dos modelos en una comparación DM. |
+| $L(e)=e^2$ | Pérdida cuadrática utilizada en la prueba de Diebold--Mariano. |
+| $\alpha$ | Nivel de significancia complementario al nivel nominal de cobertura $1-\alpha$. |
+| $p_{\mathrm{Holm}}$ | Valor p ajustado por el procedimiento de Holm para comparaciones múltiples. |
+: Notación utilizada en el desarrollo metodológico y la evaluación predictiva. {#tbl-notacion}
+
+Un proceso débilmente estacionario tiene media y varianza constantes y una covarianza que depende del rezago, no del tiempo calendario. Las diferencias eliminan componentes persistentes de nivel: $\nabla Z_t=Z_t-Z_{t-1}$ y $\nabla_m Z_t=Z_t-Z_{t-m}$. Para esta serie, la segunda operación compara cada observación con el mismo día de la semana anterior. La diferenciación se aplica solo cuando la evidencia de las pruebas y de la función de autocorrelación la respalda.
+
+## Transformación Box--Cox
+
+Para $y_t>0$, la transformación Box--Cox es
+
+$$
+T_\lambda(y_t)=
+\begin{cases}
+(y_t^\lambda-1)/\lambda, & \lambda\ne 0,\\
+\log(y_t), & \lambda=0.
+\end{cases}
+$$
+
+La estimación se hace mediante un perfil de verosimilitud construido sobre la muestra anterior al cambio candidato. Para cada $\lambda$, se aplica la normalización por media geométrica y se calcula la suma de cuadrados residual $S(\lambda)$ de un modelo AR auxiliar sobre la serie doblemente diferenciada, regular y estacional. El estadístico de perfil es
+
+$$
+G(\lambda)=n^*\log\left\{\frac{S(\lambda)}{S(\widehat\lambda)}\right\},
+$$
+
+con $n^*$ igual al tamaño efectivo de la regresión auxiliar. Al nivel del 5 %, los valores compatibles satisfacen $G(\lambda)\leq\chi^2_{1,0.95}$. Además del intervalo de compatibilidad, se revisa si $\lambda=1$ es admisible, si los órdenes del AR auxiliar modifican la conclusión y si la dispersión de las diferencias es parecida en las dos mitades de la muestra de referencia. En el análisis con la muestra completa, la transformación seleccionada se aplica a toda la serie y el parámetro queda documentado como parte de esa especificación [@BoxCox1964]. En la validación de origen móvil, el parámetro se estima de nuevo con el entrenamiento de cada origen; no se traslada a los orígenes un valor calculado con observaciones futuras.
+
+## Integración regular y estacional
+
+La integración se estudia por separado para el ciclo semanal y para la persistencia regular. La prueba HEGY examina las raíces estacionales; ADF contrasta una raíz unitaria regular y KPSS utiliza como hipótesis nula la estacionariedad. La ACF y la PACF complementan las pruebas al mostrar la persistencia y la estructura de dependencia. Estas herramientas no se tratan como si fueran pruebas equivalentes: tienen hipótesis nulas distintas y pueden producir señales contrapuestas [@DickeyFuller1979; @KwiatkowskiEtAl1992; @HyllebergEtAl1990].
+
+Para la parte estacional, HEGY descompone las raíces correspondientes a las frecuencias del ciclo y el contraste conjunto considera como hipótesis nula la presencia de raíces estacionales. En la aplicación se utilizó constante y dummies estacionales; una especificación con tendencia se conservó como sensibilidad. El número de rezagos aumentados se seleccionó por BIC. Un valor p pequeño lleva a rechazar la hipótesis de raíces estacionales y, por tanto, favorece no diferenciar estacionalmente. La ACF se revisó en los múltiplos del periodo semanal, pero una persistencia en esos rezagos no sustituye por sí sola el contraste HEGY [@HyllebergEtAl1990].
+
+En esta serie, el contraste conjunto HEGY rechazó la hipótesis nula de raíces estacionales, mientras que la ACF mostró persistencia en los múltiplos semanales. La discrepancia se dejó documentada y se conservó inicialmente $D=0$. La comparación posterior con candidatos de $D=1$ no ofreció un diagnóstico residual adecuado, por lo que el modelo operativo mantuvo $D=0$. Esta decisión no significa que la ACF no mostrara estructura semanal: esa estructura también se representa mediante los términos estacionales AR o MA y los regresores de calendario.
+
+La parte regular se examinó sobre la serie transformada y con el tratamiento previo de la intervención conocida. La prueba ADF incluyó constante y seleccionó sus rezagos por BIC. Su hipótesis nula es una raíz unitaria; se rechaza cuando el estadístico es más negativo que el valor crítico correspondiente [@DickeyFuller1979]. La KPSS se utilizó como contraste complementario: su hipótesis nula es estacionariedad en nivel, no estacionariedad estacional [@KwiatkowskiEtAl1992]. La ACF se revisó en los primeros rezagos; la PACF se utilizó como apoyo para reconocer dependencia autorregresiva, no como sustituto de los contrastes.
+
+Los resultados iniciales fueron contradictorios: ADF rechazó la raíz unitaria (estadístico $-4.251$ frente a un valor crítico de $-2.860$), pero KPSS rechazó la estacionariedad (estadístico $4.583$ frente a un valor crítico de $0.463$), y la ACF mantuvo autocorrelaciones positivas. Por eso, la primera decisión $d=0$ fue provisional. No se afirma que KPSS haya rechazado estacionariedad estacional: se aplicó como prueba de estacionariedad en nivel.
+
+La elección final de $d$ se resolvió mediante una comparación posterior de las dos estructuras SARIMAX candidatas, con $D=0$ y la misma matriz de regresores. Las versiones con $d=0$ obtuvieron AIC y BIC menores: la diferencia de AIC fue de aproximadamente 11,6 a 11,8 puntos y la de BIC, de 5,8 a 6,0 puntos. Sin embargo, fallaron la revisión de Ljung--Box al rezago 7 (valores p mínimos de $0.0388$ y $0.0392$). Las versiones con $d=1$ pasaron esa revisión (valores p mínimos de $0.0670$ y $0.0665$). Se adoptó $d=1$ priorizando la adecuación residual, aunque los criterios de información favorecieran las versiones con $d=0$. Así, la decisión final no se atribuye a que ADF y KPSS coincidieran: se tomó después de la comparación diagnóstica de candidatos.
+
+En los gráficos de ACF y PACF se utiliza como referencia aproximada la banda $\pm1.96/\sqrt{n}$, donde $n$ es el número de observaciones de la serie examinada. En esta aplicación, la diferenciación final es regular ($d=1$) y no estacional ($D=0$); el ciclo semanal se representa mediante los componentes estacionales de los modelos y los regresores de calendario.
+
+## Identificación y modelo SARIMA
+
+La ACF mide la correlación entre observaciones separadas por un rezago y la PACF mide la asociación restante tras controlar los rezagos intermedios. Sus patrones orientan la propuesta de órdenes AR y MA. La EACF aporta una matriz de símbolos: se buscan triángulos de celdas no significativas y se conservan los vértices no dominados que cumplen la cobertura mínima establecida. Así, la EACF restringe directamente los pares regulares $(p,q)$. En paralelo, las señales de ACF y PACF en los rezagos estacionales $(m,2m,3m)$ limitan $(P,Q)$. La lista resultante —que puede revisarse y corregirse manualmente— es la única que pasa a la comparación de criterios.
+
+Una representación SARIMA multiplicativa con intervención es
+
+$$
+Z_t=X_t^{\mathsf T}\beta+n_t,
+$$
+
+$$
+\phi(B)\Phi(B^m)(1-B)^d(1-B^m)^D n_t
+=\theta(B)\Theta(B^m)\varepsilon_t,
+$$
+
+donde $n_t$ es el error SARIMA. Los polinomios regulares y estacionales describen la dependencia de corto plazo y la que aparece en múltiplos del periodo semanal [@BrockwellDavis2016]. Antes de comparar modelos se decide la constante o deriva. Con $d+D\geq2$ no se incluye por defecto, porque impondría una tendencia polinómica de grado al menos dos en niveles. Si $d+D<2$, se evalúa el error estándar de la media de la serie diferenciada con $h=s+1$; si el factor estimado no es positivo, se recurre al estadístico $t$ de la constante en el modelo de referencia y se incluye solo si $|t|>2$. La decisión se repite después de ajustar los atípicos preliminares, porque los órdenes de integración pueden cambiar. La estimación se realiza por máxima verosimilitud solo para los ganadores de AIC y BIC, después de calcular los criterios CSS sobre una muestra común. La selección se ordena por BIC,
+
+$$
+\operatorname{AIC}=-2\ell(\widehat\theta)+2K,\qquad
+\operatorname{BIC}=-2\ell(\widehat\theta)+K\log(n),
+$$
+
+con AIC y AICc como medidas complementarias [@Schwarz1978]. En la comparación CSS, $K$ incluye los parámetros dinámicos y regresores comunes; cuando la respuesta de intervención es gradual también se cuenta el parámetro $\delta$, estimado por perfil. Estos criterios se comparan únicamente entre candidatos con la misma muestra efectiva, transformación, diferenciación y regresores.
+
+## Intervenciones conocidas
+
+Cuando la fecha de un evento se conoce, su efecto se representa mediante una función indicadora y se estima junto con el ruido ARIMA. Se consideran cuatro respuestas: escalón (cambio abrupto permanente), pulso (cambio abrupto de un periodo), escalón filtrado (efecto gradual permanente) y pulso filtrado (efecto gradual temporal). Para las dos respuestas graduales, $0<\delta<1$ controla la velocidad de propagación; el retardo $b$ se fija en cero en esta aplicación. Las especificaciones se comparan con un modelo sin intervención, manteniendo fija la dinámica del ruido identificada antes del evento. Los parámetros de la respuesta y del ruido se estiman por máxima verosimilitud sobre la muestra completa; la selección entre formas utiliza AICc, contando $\delta$ como parámetro adicional cuando corresponde [@BoxTiao1975].
+
+Con $k=t-T-b$, las funciones de respuesta consideradas son
+
+$$
+S_t^{(T)}=\mathbb{1}(t\geq T),\qquad
+P_t^{(T)}=\mathbb{1}(t=T),
+$$
+
+$$
+G_t^{(T)}=\frac{1-\delta^{k+1}}{1-\delta}\mathbb{1}(k\geq0),\qquad
+C_t^{(T)}=\delta^k\mathbb{1}(k\geq0).
+$$
+
+El modelo para comparar las respuestas es $Z_t=X_t^{\mathsf T}\beta+N_t$, donde $N_t$ sigue la estructura SARIMA. La función escalón representa un cambio que permanece; el pulso afecta solo el instante del evento; $G_t^{(T)}$ acumula el efecto gradualmente y lo mantiene; $C_t^{(T)}$ produce una respuesta inicial que decae. Antes de comparar estas formas se identifica la dinámica del ruido con los datos anteriores al evento. Luego, cada respuesta se estima conjuntamente con ese ruido en la muestra completa. Esta separación reduce el riesgo de confundir un cambio conocido de nivel con una raíz unitaria.
+
+## Observaciones atípicas y diagnóstico
+
+Se distinguen cuatro tipos de atípicos: aditivo (AO), que afecta una observación; innovativo (IO), cuyo efecto se propaga mediante la dinámica ARIMA; cambio de nivel (LS), que persiste desde una fecha; y cambio temporal (TC), cuyo efecto decae. La detección se hace con el modelo que ya contiene la intervención conocida y con estadísticos estandarizados; el umbral es 3,5. El procedimiento localiza candidatos, construye sus regresores, estima conjuntamente los efectos y descarta los que no conservan evidencia suficiente. Se ejecuta una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno [@ChenLiu1993].
+
+Para una fecha candidata $T$, las formas básicas se representan como $AO_t=\omega P_t^{(T)}$, $LS_t=\omega S_t^{(T)}$ y $TC_t=\omega\delta^{t-T}S_t^{(T)}$. El atípico innovativo introduce un choque en la innovación, cuyo efecto se propaga según la función de respuesta del modelo ARIMA. La detección se realiza con el modelo que ya contiene la intervención conocida, de modo que sus efectos no se confundan con atípicos. Se evalúan AO, IO, LS y TC con umbral 3,5. La búsqueda se ejecuta en una ronda principal; dentro de ella, los ciclos de localización y reestimación se limitan a cuatro iteraciones cada uno. Los efectos candidatos se estiman conjuntamente y se descartan los que no mantienen significancia. La estimación final incorpora simultáneamente la intervención y los atípicos retenidos.
+
+La condición de causalidad exige que las raíces del polinomio AR estén fuera del círculo unitario; la invertibilidad exige lo mismo para las raíces MA. La prueba de Ljung--Box contrasta la ausencia de autocorrelación residual conjunta hasta un rezago $h$:
+
+$$
+Q(h)=n(n+2)\sum_{k=1}^{h}\frac{r_k^2}{n-k}.
+$$
+
+La detección de un atípico desconocido se basa en los estadísticos estandarizados para AO, IO, LS y TC. El procedimiento de Chen--Liu alterna detección, ajuste de la serie y reestimación conjunta de los parámetros y efectos [@ChenLiu1993]. En este trabajo, la detección se ejecuta con el orden SARIMA fijado; no vuelve a seleccionar modelos.
+
+## Evaluación predictiva fuera de muestra
+
+La validación de origen móvil fija una fecha de origen, estima con los datos disponibles hasta ese día y pronostica los siguientes $h$ días. El proceso se repite avanzando el origen un día. Para cada horizonte se registran el error $e_{t,h}=Y_{t+h}-\widehat{Y}_{t+h|t}$, el RMSE y el error absoluto medio escalado (MASE). En frecuencia diaria y periodo semanal $s=7$, el escalador de cada origen se calcula solo con su entrenamiento: $Q_t=(n_t-s)^{-1}\sum_{i=s+1}^{n_t}|Y_i-Y_{i-s}|$. Así, el MASE es el error absoluto dividido por la precisión del pronóstico ingenuo estacional en esa ventana [@HyndmanKoehler2006].
+
+La cobertura empírica de un intervalo nominal $1-\alpha$ es la proporción de pronósticos para los que $Y_{t+h}$ queda entre los límites inferior y superior. Se calcula por modelo y horizonte para los niveles del 80 % y 95 %. La comparación con el nivel nominal evalúa si la incertidumbre declarada está calibrada; una tolerancia descriptiva de cinco puntos porcentuales se fija antes de revisar los resultados y no se interpreta como un contraste de hipótesis.
+
+La prueba de Diebold--Mariano contrasta la igualdad de la pérdida predictiva esperada de dos métodos: $H_0:E(d_t)=0$, donde $d_t=L(e_{1,t})-L(e_{2,t})$ y $L(e)=e^2$. Por tanto, el contraste implementado utiliza pérdida cuadrática (diferencia de errores cuadrados), no pérdida absoluta ni pérdida escalada. La varianza de la diferencia se estima mediante HAC/Newey--West, respetando las distancias entre orígenes, y se aplica la corrección Harvey--Leybourne--Newbold (HLN) para muestras finitas y horizontes con errores solapados [@DieboldMariano1995; @HarveyLeybourneNewbold1997]. Los contrastes se calculan por ventana, bloque temporal y horizonte para los seis pares posibles entre los cuatro candidatos. Los valores p se ajustan por Holm dentro de cada combinación de ventana y bloque. No rechazar $H_0$ no demuestra igualdad: puede reflejar baja potencia, especialmente con un máximo de 25 orígenes por bloque y horizonte.
+
+El análisis de sensibilidad modifica dos dimensiones: ventana expansiva frente a una ventana deslizante fija de 730 días, y exclusión del bloque de orígenes denominado ``Transición de restricciones 2020''. Este bloque contiene 25 orígenes (09/03/2020--02/04/2020) y sus fechas objetivo abarcan 10/03/2020--16/04/2020. La exclusión se aplica a ese bloque de orígenes completo; no significa eliminar todas las observaciones ni todos los pronósticos cuya fecha objetivo cae en 2020. Las métricas y las pruebas DM se recalculan por separado para ambas ventanas. Estas comparaciones permiten valorar la sensibilidad a la longitud del entrenamiento y al subperiodo evaluado.
+# Revisión de literatura
+
+## Propósito y alcance
+
+Esta revisión reúne evidencia sobre el pronóstico temporal de conteos de siniestros viales y, como referencia metodológica complementaria, de volúmenes de tráfico. Se examinan la dependencia temporal de los conteos, el uso de modelos SARIMA/SARIMAX y modelos específicos para datos de conteo, la incorporación de variables de calendario o exposición y las métricas de evaluación reportadas. El conjunto comprende ocho estudios empíricos: siete sobre siniestralidad vial y uno sobre volumen diario de tráfico, que se identifica expresamente como referente metodológico y no como evidencia directa de pronóstico de siniestros.
+
+## Estrategia de búsqueda y criterios de selección
+
+La búsqueda bibliográfica exploratoria se cerró el 3 de noviembre de 2026. Se consultaron buscadores académicos, PubMed y portales editoriales o repositorios de revistas, entre ellos Elsevier/ScienceDirect, SAGE, Springer Nature y MDPI. También se revisaron las referencias de los artículos pertinentes. Se emplearon cadenas temáticas relacionadas con *traffic crash*, *road traffic accident*, *road injury*, *crash count*, *time series*, *forecasting*, ARIMA, SARIMA, SARIMAX, INAR, *daily traffic count*, *traffic volume*, *holiday* y *holiday effects*.
+
+Se incluyeron estudios que modelaran o pronosticaran frecuencias o conteos temporales de siniestros, colisiones, lesiones o fatalidades; que utilizaran modelos de series de tiempo o modelos de conteo con dependencia temporal; que tuvieran metadatos bibliográficos verificables; y que reportaran al menos una medida cuantitativa de desempeño, ajuste o error. Se dio prioridad a los errores fuera de muestra. Se excluyeron trabajos puramente transversales o espaciales, fuentes sin procedencia verificable y estudios que no aportaran información sobre conteos, estructura temporal, pronóstico o evaluación. Cools et al. (2009) se incorporó como referente adicional porque estudia el volumen diario de tráfico y los efectos de días de semana y festivos, aunque no analiza siniestros [@CoolsMoonsWets2009].
+
+## Síntesis temática
+
+### Dependencia temporal y naturaleza de los conteos viales
+
+Cai y Di (2023) proponen un modelo de series de tiempo para conteos con distribución binomial negativa, aplicado a colisiones diarias en un tramo de autopista. Incorporan festivos, velocidad, flujo vehicular, proporción de camiones y condiciones climáticas, y comparan el modelo con SVR y una red neuronal mediante pronósticos de un día adelante con origen móvil. El modelo binomial negativo obtiene los menores errores medios en las dos ubicaciones analizadas. Sin embargo, los autores discuten las limitaciones de ARIMA para datos enteros sin reportar resultados numéricos de ese modelo, y el artículo presenta diferencias entre el resumen y la sección de datos sobre ubicación, periodos y partición de la muestra. Por ello, se toma como referente de modelación de conteos y covariables, no como comparación concluyente frente a ARIMA [@CaiDi2023].
+
+Brijs, Karlis y Wets (2008) estudian conteos diarios de colisiones en vías principales de tres ciudades neerlandesas durante 2001. Aunque la dependencia serial es baja y la autocorrelación en el rezago siete no resulta significativa, incorporar un término autorregresivo mejora el ajuste frente a regresiones de Poisson: el AIC disminuye entre ocho y once puntos, según la especificación. Los autores advierten que ignorar la correlación serial puede subestimar la incertidumbre y señalan que los indicadores del día de la semana pueden servir como aproximación cuando no se dispone de exposición al tráfico [@BrijsKarlisWets2008].
+
+### Estacionalidad y variables explicativas
+
+Cools, Moons y Wets (2009) analizan el volumen diario de tráfico en autopistas belgas, no los siniestros. Incorporan indicadores de festivos y días de la semana en modelos SARIMAX y ARIMAX. El efecto de los festivos depende del tipo de vía: resulta significativo en la autopista utilizada principalmente por desplazamientos laborales, pero no en la de viajes de ocio. En una partición 75/25, ARIMAX obtiene mejores resultados de pronóstico y las pruebas de Friedman y Wilcoxon encuentran diferencias en MAPE en la mayoría de los casos [@CoolsMoonsWets2009].
+
+Srikummoon et al. (2026) pronostican remisiones hospitalarias mensuales por accidentes de motocicleta en Chiang Mai. Seleccionan un SARIMA\((0,1,2)(1,0,1)_{12}\) para la serie de motocicletas y lo evalúan durante 24 meses posteriores a diciembre de 2022. Reportan MAE, RMSE, MAPE y cobertura del intervalo del 95 %, y examinan cambios en la precisión al modificar la ventana de entrenamiento y excluir periodos asociados con cambios estructurales. Es el estudio más directamente relacionado con motocicletas, aunque su frecuencia es mensual y su respuesta corresponde a remisiones hospitalarias, no a incidentes diarios registrados por una autoridad vial [@SrikummoonEtAl2026].
+
+En carreteras rurales de Irán, Nassiri et al. (2023a) encuentran que SARIMAX con flujo vehicular y velocidad media supera las versiones univariadas ARIMA y SARIMA. Para la serie de accidentes fatales, reportan MAPE fuera de muestra de 5,61 % con SARIMAX y 11,29 % con SARIMA [@NassiriEtAl2023Heliyon]. En un trabajo relacionado, Nassiri et al. (2023b) comparan Random Forest y SARIMA para fatalidades mensuales; Random Forest obtiene MAPE de 2,6 frente a 5,7 del mejor SARIMA con regresor [@NassiriEtAl2023TIP].
+
+### Comparación del desempeño entre modelos
+
+Gavrilov et al. (2026) estudian una serie diaria de accidentes registrados por la policía en la República Checa. Comparan un SARIMA con un híbrido SARIMA-LSTM mediante pronósticos de un paso con origen móvil. El SARIMA base alcanza RMSE de 81,53 y MAPE de 33,24 %; el híbrido no lo mejora. El estudio no incorpora festivos ni flujo vehicular y no reporta intervalos de predicción [@GavrilovEtAl2026].
+
+Gorzelanczyk et al. (2023) comparan quince métodos de promedios móviles y suavizamiento exponencial con siete series anuales separadas por día de la semana en Polonia. Los escenarios consideran periodos con y sin pandemia y reportan MAPE entre 1,64 % y 38,74 %. No se trata de una secuencia diaria consecutiva y el estudio no compara estos métodos con SARIMA ni incorpora festivos como regresores [@GorzelanczykEtAl2023].
+
+## Comparación de los estudios
+
+La @tbl-estudios resume los datos, métodos, horizontes, métricas y resultados principales. Cuando una publicación no reporta una medida o un horizonte de pronóstico, se señala expresamente.
+
+| Fuente | Datos y frecuencia | Método y horizonte | Métricas y resultado principal |
+|:--|:--|:--|:--|
+| Cai y Di (2023) | Conteos diarios de colisiones en autopista, derivados de registros horarios. | Modelo binomial negativo con estructura temporal y covariables; comparación con SVR y red neuronal. Pronóstico de un día con origen móvil. | Errores medios de 0,70 y 0,72 accidentes/día para el modelo binomial negativo en las dos ubicaciones; no se reportan métricas numéricas de ARIMA. El artículo presenta inconsistencias internas sobre ubicación y periodos. |
+| Brijs, Karlis y Wets (2008) | Conteos diarios de colisiones en tres ciudades de Países Bajos. | Modelo INAR(1)-Poisson con covariables frente a regresiones de Poisson y binomial negativa. No reporta horizonte fuera de muestra. | Análisis dentro de muestra; el AIC disminuye entre 8 y 11 puntos al incorporar dependencia serial. No reporta error de pronóstico. |
+| Cools, Moons y Wets (2009) | Volumen diario de tráfico en dos autopistas belgas. | SARIMA, ARIMAX y SARIMAX con días de semana y festivos; partición 75/25. | MAPE de prueba entre 7,12 % y 10,07 % según vía y método; ARIMAX destaca en la comparación. Es un referente de tráfico, no de siniestros. |
+| Srikummoon et al. (2026) | Remisiones hospitalarias mensuales por accidentes de motocicleta y total de accidentes en Chiang Mai. | SARIMA; 24 meses de evaluación después de diciembre de 2022. Sensibilidad a ventana y cambios estructurales. | Para motocicletas: MAE 16,15; RMSE 17,16; MAPE 212,1 %; cobertura 95 % de 91,67 %. El MAPE elevado ilustra la dificultad de métricas porcentuales con conteos bajos. |
+| Nassiri et al. (2023a) | Conteos mensuales de accidentes totales y fatales en carreteras rurales de Irán; 55 meses de entrenamiento y 10 de prueba. | ARIMA, ARIMAX, SARIMA y SARIMAX con flujo y velocidad. | Para fatalidades, MAPE fuera de muestra: ARIMA 17,67 %, ARIMAX 8,38 %, SARIMA 11,29 % y SARIMAX 5,61 %. |
+| Nassiri et al. (2023b) | Fatalidades mensuales en carreteras interurbanas de Irán; 55 meses de entrenamiento y 10 de prueba. | Random Forest con flujo, año y mes frente a SARIMA con regresor. | MAPE de 2,6 para Random Forest y 5,7 para el mejor SARIMA con regresor. |
+| Gavrilov et al. (2026) | 5.113 conteos diarios de accidentes en la República Checa, 2010–2023. | SARIMA sobre logaritmo del conteo frente a SARIMA-LSTM; pronóstico de un paso con origen móvil durante 2023. | SARIMA: RMSE 81,53 y MAPE 33,24 %. El híbrido no lo mejora; no reporta intervalos. |
+| Gorzelanczyk et al. (2023) | Accidentes viales en siete series anuales separadas por día de la semana, Polonia. | Quince métodos M1–M15 de promedios móviles y suavizamiento exponencial; escenarios con y sin pandemia. | MAPE entre 1,64 % y 38,74 %. No es una secuencia diaria consecutiva y no se compara con SARIMA. |
+: Comparación de los estudios empíricos incluidos en la revisión. {#tbl-estudios}
+
+## Calibración de la magnitud del error
+
+Ninguno de los ocho estudios reporta MASE, por lo que sus resultados no se pueden comparar directamente con el MASE de este trabajo. En series mensuales agregadas a escala nacional, los errores relativos reportados son menores: Nassiri et al. (2023a) obtienen 5,61 % de MAPE para SARIMAX y 11,29 % para SARIMA en fatalidades; Nassiri et al. (2023b) reportan 5,7 % para el mejor SARIMA con regresor. En el referente diario más cercano por frecuencia, Gavrilov et al. (2026), el MAPE es 33,24 % y el RMSE 81,53 accidentes por día. Estas cifras son contextuales y no una meta directa para Medellín, porque cambian la escala, la frecuencia y las características de la serie.
+
+El MAPE también puede ser engañoso cuando los conteos son bajos: Srikummoon et al. (2026) reportan 212,1 % para remisiones por motocicleta pese a un MAE de 16,15 remisiones mensuales. Cai y Di (2023) presentan errores medios de 0,70 y 0,72 accidentes por día en un tramo con conteos bajos; Cools et al. (2009) reportan MAPE de tráfico, no de siniestros; y Gorzelanczyk et al. (2023) analizan series anuales separadas por día de la semana. Las métricas deben interpretarse teniendo en cuenta esas diferencias.
+
+En materia de intervalos, Srikummoon et al. (2026) es la única fuente revisada que informa cobertura empírica. Para el nivel nominal del 95 %, obtiene 91,67 % en la serie de motocicletas y 95,83 % en el total de remisiones; al cambiar la ventana, las coberturas se sitúan entre 81,25 % y 95,00 %.
+
+## Brecha de investigación e implicaciones para este trabajo
+
+La literatura muestra que los conteos de siniestros pueden presentar dependencia temporal y patrones periódicos, y que tanto los modelos de series de tiempo como los modelos específicos para conteos permiten representar parte de esa estructura. Las variables de calendario y de exposición pueden aportar información, pero su utilidad depende del contexto y de la disponibilidad de valores futuros. Los resultados no identifican una familia universalmente superior: SARIMAX supera versiones univariadas en Nassiri et al. (2023a), ARIMAX destaca en el estudio de volumen de tráfico de Cools et al. (2009), Random Forest supera a SARIMA en Nassiri et al. (2023b), mientras que el híbrido SARIMA-LSTM no mejora al SARIMA en Gavrilov et al. (2026).
+
+La evaluación también presenta vacíos. Solo dos de los ocho estudios realizan pronósticos con origen móvil y ambos lo hacen a un paso; ninguno desglosa el error por horizontes múltiples. Solo Srikummoon et al. (2026) calcula cobertura empírica de intervalos. Ninguno de los trabajos incluye el ingenuo estacional como referente. El contraste formal de precisión de Cools et al. (2009) corresponde a volumen de tráfico, no a siniestros. Ninguno aborda específicamente el conteo diario de incidentes viales de motocicleta en Medellín.
+
+Este proyecto se ubica en esa brecha al comparar dos modelos SARIMAX semanales con regresores del calendario colombiano frente al ETS automático y al ingenuo estacional semanal, para horizontes de uno a catorce días. La comparación utiliza orígenes móviles comunes, reporta MASE y RMSE por horizonte, evalúa coberturas nominales del 80 % y 95 %, aplica contrastes Diebold–Mariano y examina sensibilidad a la ventana de entrenamiento y al bloque de transición de 2020. El interés no es presuponer que SARIMAX sea superior, sino establecer en qué condiciones su desempeño se distingue de los referentes y qué limitaciones tiene la incertidumbre reportada.
+
+
+# Solución del problema
+
+## Datos y comportamiento de la serie
+
+La información original contiene los registros de incidentes viales de motocicleta. Para construir la serie se conserva una observación por cada combinación única de radicado y fecha del incidente. Luego se completa el calendario diario, de manera que los días sin registros queden representados con un conteo igual a cero. La frecuencia se mantiene diaria y el periodo estacional se fija en siete observaciones para representar el patrón semanal.
+
+El archivo utilizado procede de la ficha oficial [Incidentes Viales con Motos de MEData](https://medata.app.medellin.gov.co/node/16625), publicada por la Secretaría de Movilidad de Medellín. La ficha describe registros anuales de incidentes en los que intervienen motocicletas y define el incidente como un evento involuntario asociado a un vehículo en movimiento que ocasiona daños y afecta la circulación. El archivo local utilizado contiene 223.439 registros válidos. Después de eliminar 52.726 duplicados quedan 170.713 combinaciones únicas de radicado y fecha, distribuidas en 2.435 días consecutivos, entre el 1 de enero de 2015 y el 31 de agosto de 2021. La reconstrucción se basa en la combinación de esos dos campos; por ello, la unidad de conteo utilizada en este informe es la combinación única de radicado y fecha, y no una afirmación sobre el número de personas lesionadas o de vehículos involucrados.
+
+```{r}
+#| label: setup
+#| include: false
+
+entrada_qmd <- tryCatch(knitr::current_input(), error = function(e) NULL)
+candidatos_raiz <- unique(c(
+  normalizePath(getwd(), winslash = "/", mustWork = FALSE),
+  normalizePath(file.path(getwd(), ".."), winslash = "/", mustWork = FALSE),
+  if (!is.null(entrada_qmd)) normalizePath(
+    file.path(dirname(entrada_qmd), ".."), winslash = "/", mustWork = FALSE
+  )
+))
+raices_validas <- candidatos_raiz[vapply(candidatos_raiz, function(x) {
+  file.exists(file.path(x, "README.md")) &&
+    dir.exists(file.path(x, "R")) &&
+    dir.exists(file.path(x, "datos")) &&
+    dir.exists(file.path(x, "analisis"))
+}, logical(1))]
+if (!length(raices_validas)) {
+  stop("No se encontró la raíz del repositorio. Abra el proyecto y vuelva a renderizar.")
+}
+raiz_proyecto <- raices_validas[1]
+options(st5.raiz_proyecto = raiz_proyecto)
+
+archivos_R <- sort(list.files(file.path(raiz_proyecto, "R"),
+                              pattern = "\\.R$", full.names = TRUE))
+for (archivo_R in archivos_R) sys.source(archivo_R, envir = .GlobalEnv)
+
+archivo_funciones_validacion <- file.path(
+  raiz_proyecto, "analisis", "funciones_validacion_cuatro_candidatos.R"
+)
+if (!file.exists(archivo_funciones_validacion)) {
+  stop("Falta analisis/funciones_validacion_cuatro_candidatos.R.")
+}
+sys.source(archivo_funciones_validacion, envir = .GlobalEnv)
+
+archivo_datos <- file.path(raiz_proyecto, "datos", "incidentes_viales_motos.xlsx")
+archivo_config <- file.path(raiz_proyecto, "config", "decisiones_analisis.R")
+config_env <- new.env(parent = .GlobalEnv)
+sys.source(archivo_config, envir = config_env)
+
+resultado <- ejecutar_analisis(
+  archivo = archivo_datos,
+  fecha_corte = NULL,
+  fecha_intervencion = as.Date("2020-03-21"),
+  frecuencia = 7L,
+  decisiones = config_env$decisiones_analisis,
+  forzar = FALSE
+)
+fechas <- as.Date(resultado$datos$fechas)
+conteos <- as.numeric(resultado$datos$conteos)
+fecha_intervencion <- as.Date("2020-03-21")
+nombres_dias <- c("domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado")
+dia_semana <- nombres_dias[as.POSIXlt(fechas)$wday + 1L]
+tabla_dias <- aggregate(conteos, by = list(dia = factor(dia_semana, levels = nombres_dias)), FUN = mean)
+names(tabla_dias) <- c("Día de la semana", "Media diaria")
+nombres_meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+mes <- factor(as.integer(format(fechas, "%m")), levels = 1:12, labels = nombres_meses)
+tabla_meses <- aggregate(conteos, by = list(mes = mes), FUN = mean)
+names(tabla_meses) <- c("Mes", "Media diaria")
+anio <- format(fechas, "%Y")
+tabla_anual <- aggregate(conteos, by = list(anio = anio), FUN = mean)
+tabla_anual$Dias_observados <- as.integer(table(anio)[tabla_anual$anio])
+tabla_anual$Periodo <- ifelse(tabla_anual$anio == max(tabla_anual$anio) & tabla_anual$Dias_observados < 365, "Año parcial", "Año completo")
+names(tabla_anual)[2] <- "Media diaria"
+
+leer_csv_proyecto <- function(ruta) {
+  archivo <- file.path(raiz_proyecto, ruta)
+  if (!file.exists(archivo)) stop("Falta una salida requerida: ", ruta)
+  utils::read.csv(archivo, stringsAsFactors = FALSE, check.names = FALSE,
+                  fileEncoding = "UTF-8")
+}
+
+archivo_cache_sarimax <- file.path(raiz_proyecto, "salidas", "etapas_4_5_sarimax.rds")
+if (!file.exists(archivo_cache_sarimax)) stop("Falta salidas/etapas_4_5_sarimax.rds.")
+cache_sarimax <- readRDS(archivo_cache_sarimax)
+resultado_sarimax <- cache_sarimax$resultado
+if (!is.list(resultado_sarimax) ||
+    !identical(resultado_sarimax$estado, "etapas_4_5_completadas")) {
+  stop("La caché SARIMAX no contiene resultados completos.")
+}
+
+archivo_refinamiento <- file.path(
+  raiz_proyecto, "salidas", "refinamiento_sarimax", "refinamiento_sarimax.rds"
+)
+if (!file.exists(archivo_refinamiento)) stop("Falta la caché del refinamiento SARIMAX.")
+refinamiento_sarimax <- readRDS(archivo_refinamiento)
+
+carpeta_atipicos <- "salidas/identificacion_atipicos_sarimax_d1"
+resumen_atipicos <- leer_csv_proyecto(file.path(carpeta_atipicos, "resumen_ejecucion.csv"))
+comparacion_atipicos <- leer_csv_proyecto(file.path(carpeta_atipicos, "comparacion_atipicos_finalistas.csv"))
+preflight_atipicos <- leer_csv_proyecto(file.path(carpeta_atipicos, "preflight_matriz_exogena.csv"))
+
+carpeta_validacion <- "salidas/validacion_cuatro_candidatos_sarimax"
+metricas_expansiva <- leer_csv_proyecto(file.path(carpeta_validacion, "metricas_globales_expansiva.csv"))
+metricas_deslizante <- leer_csv_proyecto(file.path(carpeta_validacion, "metricas_globales_deslizante.csv"))
+metricas_sin_transicion <- leer_csv_proyecto(file.path(carpeta_validacion, "metricas_globales_sin_bloque_2020.csv"))
+metricas_horizonte <- leer_csv_proyecto(file.path(carpeta_validacion, "metricas_horizonte_expansiva.csv"))
+cobertura_horizonte <- leer_csv_proyecto(file.path(carpeta_validacion, "cobertura_horizonte_expansiva.csv"))
+cobertura_horizonte_deslizante <- leer_csv_proyecto(file.path(carpeta_validacion, "cobertura_horizonte_deslizante.csv"))
+dm_expansiva <- leer_csv_proyecto(file.path(carpeta_validacion, "diebold_mariano_hln_expansiva.csv"))
+dm_deslizante <- leer_csv_proyecto(file.path(carpeta_validacion, "diebold_mariano_hln_deslizante.csv"))
+dm_sin_transicion <- leer_csv_proyecto(file.path(carpeta_validacion, "diebold_mariano_hln_sin_bloque_2020_ambas_ventanas.csv"))
+resumen_validacion <- leer_csv_proyecto(file.path(carpeta_validacion, "resumen_ejecucion.csv"))
+lambda_origen <- leer_csv_proyecto(file.path(carpeta_validacion, "lambda_por_origen.csv"))
+
+etiquetas_modelos <- c(
+  "SARIMAX(1,1,1)(0,0,1)[7]" = "SARIMAX-MA estacional",
+  "SARIMAX(1,1,1)(1,0,0)[7]" = "SARIMAX-AR estacional",
+  "ETS" = "Suavizamiento exponencial (ETS)",
+  "Ingenuo estacional" = "Ingenuo estacional"
+)
+traducir_modelo <- function(x) {
+  y <- unname(etiquetas_modelos[as.character(x)])
+  y[is.na(y)] <- as.character(x)[is.na(y)]
+  y
+}
+
+resumen_dm <- function(datos, evaluacion) {
+  data.frame(
+    Evaluación = evaluacion,
+    Ventana = unique(as.character(datos$ventana))[1],
+    Comparaciones = nrow(datos),
+    `p sin ajustar < 0,05` = sum(datos$p_valor < 0.05, na.rm = TRUE),
+    `Significativas tras Holm` = sum(datos$significativo_5_Holm %in% TRUE, na.rm = TRUE),
+    check.names = FALSE
+  )
+}
+
+resumen_pruebas_dm <- rbind(
+  resumen_dm(dm_expansiva, "Muestra completa"),
+  resumen_dm(dm_deslizante, "Muestra completa"),
+  resumen_dm(subset(dm_sin_transicion, ventana == "expansiva"), "Sin bloque de transición"),
+  resumen_dm(subset(dm_sin_transicion, ventana == "deslizante"), "Sin bloque de transición")
+)
+metricas_completas <- rbind(metricas_expansiva, metricas_deslizante)
+metricas_completas$modelo <- traducir_modelo(metricas_completas$modelo)
+metricas_sin_transicion$modelo <- traducir_modelo(metricas_sin_transicion$modelo)
+```
+
+La tabla resume la lectura y depuración de los registros. El calendario completo permite comparar días de la semana sin confundir la frecuencia diaria con una agregación semanal.
+
+```{r}
+knitr::kable(resultado$datos$resumen,
+             col.names = c("Medida", "Valor"),
+             caption = "Resumen de la lectura y construcción de la serie diaria.")
+```
+
+```{r}
+#| label: fig-serie-original
+#| fig-cap: "Conteo diario de incidentes de motocicleta. La línea vertical indica la fecha de la intervención considerada."
+#| fig-width: 10
+#| fig-height: 4.5
+plot(fechas, conteos, type = "l", col = "grey35",
+     xlab = "Fecha", ylab = "Incidentes por día",
+     main = "Serie diaria de incidentes viales de motocicleta")
+abline(v = fecha_intervencion, col = "firebrick", lty = 2, lwd = 2)
+legend("topleft", legend = "21 de marzo de 2020",
+       col = "firebrick", lty = 2, bty = "n")
+```
+
+```{r}
+knitr::kable(tabla_dias, digits = 2,
+             caption = "Promedio de incidentes según el día de la semana.")
+knitr::kable(tabla_meses, digits = 2,
+             caption = "Media diaria por mes del año, agregada sobre el periodo observado.")
+knitr::kable(tabla_anual, digits = 2,
+             caption = "Media diaria por año y número de días disponibles.")
+```
+
+Los promedios por día de la semana permiten observar una pauta semanal y respaldan el periodo estacional de siete días. El domingo registra el menor promedio, mientras que los valores más altos se concentran en los días laborales. La tabla por mes resume la variación dentro del ciclo anual y se interpreta de forma descriptiva; no se utiliza para imponer una segunda estacionalidad al modelo. La tabla por año permite observar cambios de nivel entre años. El 2021 se identifica como periodo parcial porque la serie termina en agosto. La identificación del modelo se concentra en la dependencia semanal, que es la frecuencia usada en la validación.
+
+
+## Preparación de la serie y decisiones de modelación
+
+## Transformación Box–Cox
+
+La variabilidad de una serie de conteos puede aumentar con su nivel. Para estabilizarla se utiliza la transformación Box–Cox. En la etapa de modelación con la muestra completa, el parámetro se estima mediante un perfil de verosimilitud en el periodo anterior a la intervención. En la validación de origen móvil, en cambio, el parámetro se vuelve a estimar dentro del entrenamiento disponible en cada origen, para evitar utilizar información futura. La transformación aplicada es
+
+$$
+T_{\lambda}(y_t)=
+\begin{cases}
+\dfrac{y_t^{\lambda}-1}{\lambda}, & \lambda\ne 0,\\[6pt]
+\log(y_t), & \lambda=0.
+\end{cases}
+$$
+
+El perfil compara diferentes valores de \(\lambda\) a partir de una estructura autorregresiva auxiliar [@BoxCox1964]. La tabla muestra el máximo, su intervalo de compatibilidad y la regla utilizada para escoger el parámetro final.
+
+```{r}
+knitr::kable(resultado$boxcox$tabla, digits = 4,
+             caption = "Resumen del perfil de verosimilitud de Box–Cox.")
+```
+
+```{r}
+#| label: fig-boxcox-perfil
+#| fig-cap: "Perfil de verosimilitud para el parámetro Box–Cox. La línea horizontal marca el límite de compatibilidad al 95 %."
+#| fig-width: 9
+#| fig-height: 4.5
+perfil <- resultado$boxcox$perfil
+plot(perfil$lambda, perfil$G, type = "l", lwd = 1.2,
+     xlab = expression(lambda), ylab = expression(G(lambda)),
+     main = "Perfil de verosimilitud Box–Cox")
+abline(h = resultado$boxcox$critico, lty = 2, col = "firebrick")
+abline(v = 1, lty = 3, col = "grey35")
+abline(v = resultado$boxcox$intervalo, lty = 3, col = "steelblue4")
+abline(v = resultado$boxcox$lambda_hat, lwd = 2, col = "steelblue4")
+legend("topright", legend = c("Límite 95 %", "lambda = 1", "Máximo del perfil"),
+       lty = c(2, 3, 1), col = c("firebrick", "grey35", "steelblue4"), bty = "n")
+```
+
+```{r}
+knitr::kable(resultado$boxcox$tabla_interes, digits = 4,
+             caption = "Compatibilidad de transformaciones de referencia.")
+knitr::kable(resultado$boxcox$sensibilidad, digits = 4,
+             caption = "Sensibilidad del perfil al orden autorregresivo auxiliar.")
+```
+
+## Integración y dependencia temporal
+
+La decisión sobre las diferencias regular y estacional se apoya en varias fuentes de evidencia. ADF y KPSS aportan contrastes de raíz unitaria y estacionariedad [@DickeyFuller1979; @KwiatkowskiEtAl1992]; HEGY examina las raíces estacionales [@HyllebergEtAl1990]; la ACF y la PACF ayudan a valorar la persistencia en los rezagos regulares y semanales. Ninguna prueba se interpreta de forma aislada: las decisiones se contrastan con los correlogramas y con el comportamiento de los residuos [@BrockwellDavis2016].
+
+```{r}
+knitr::kable(resultado$integracion_pre$hegy, digits = 4,
+             caption = "Contrastes HEGY en la muestra anterior a la intervención.")
+knitr::kable(resultado$integracion_pre$estacional, digits = 4,
+             caption = "Evidencia inicial para la integración estacional.")
+knitr::kable(resultado$integracion_pre$regular, digits = 4,
+             caption = "Evidencia inicial para la integración regular.")
+```
+
+```{r}
+knitr::kable(resultado$integracion$hegy, digits = 4,
+             caption = "Contrastes HEGY en la serie transformada.")
+knitr::kable(resultado$integracion$estacional, digits = 4,
+             caption = "Resumen de la decisión estacional con HEGY y ACF.")
+knitr::kable(resultado$integracion$regular, digits = 4,
+             caption = "Resumen de la decisión regular con ADF, KPSS y ACF.")
+```
+
+La evidencia inicial no fue completamente concordante y por eso la selección se hizo en dos etapas. En la parte estacional, el contraste conjunto HEGY rechazó la hipótesis de raíces estacionales, mientras que la ACF mostró persistencia en múltiplos semanales. Se conservó provisionalmente \(D=0\), dejando registrada esa discrepancia y verificando después el comportamiento de los residuos de las alternativas estacionales.
+
+En la parte regular también hubo señales contrapuestas. En la serie transformada, ADF produjo un estadístico de \(-4.251\), más negativo que el valor crítico de 5 % (\(-2.860\)); por tanto, rechazó la hipótesis nula de raíz unitaria y favoreció inicialmente \(d=0\). En cambio, KPSS fue \(4.583\), por encima del valor crítico \(0.463\), por lo que rechazó la estacionariedad en nivel. La ACF presentó autocorrelaciones positivas en los primeros rezagos. No era correcto afirmar que todas las pruebas respaldaban la misma decisión: se mantuvo \(d=0\) solo como punto de partida para la comparación de candidatos, no como una conclusión definitiva de estacionariedad.
+
+La decisión final se tomó al refinar las dos estructuras SARIMAX estacionales, comparando \(d=0\) y \(d=1\) con \(D=0\), la misma matriz de once regresores de calendario y la misma muestra efectiva. Las versiones con \(d=0\) tuvieron AIC y BIC menores (diferencias de aproximadamente 11,6–11,8 puntos en AIC y 5,8–6,0 en BIC), pero no superaron Ljung--Box al rezago 7: los valores p mínimos fueron aproximadamente 0.0388 y 0.0392. Las versiones con \(d=1\) sí superaron esa revisión, con valores p mínimos de aproximadamente 0.0670 y 0.0665. Por tanto, se eligió \(d=1\) priorizando la adecuación residual, aunque los criterios de información favorecieran los modelos sin diferencia. La especificación final utiliza \(d=1\), \(D=0\) y periodo semanal \(s=7\).
+
+## Calendario e intervención conocida
+
+El calendario colombiano se construye diariamente mediante `crear_calendario_colombia()` y `festivos_nacionales_colombia()`, definidas en `R/02_calendario_colombia.R`. La lista de festivos nacionales sigue el artículo 1 de la Ley 51 de 1983; las fechas trasladables se asignan al lunes correspondiente y Jueves y Viernes Santo se calculan a partir de la fecha de Pascua. La regla legal puede consultarse en la [base normativa de Función Pública](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4954).
+
+A partir del calendario completo, la selección de la matriz exógena para los modelos finalistas conserva once regresores: seis indicadores para los días de lunes a sábado y cinco indicadores relacionados con festivos y retornos posteriores a festivos. El domingo funciona como categoría de referencia. Las once variables se mantienen en ambos modelos finalistas.
+
+| Grupo | Regresores incluidos |
+|---|---|
+| Días de semana | `dia_lunes`, `dia_martes`, `dia_miercoles`, `dia_jueves`, `dia_viernes`, `dia_sabado` |
+| Festivos y retornos | `festivo_fijo`, `festivo_ley_emiliani`, `jueves_santo`, `viernes_santo`, `retorno_martes_posterior_festivo` |
+: Variables indicadoras que conforman la matriz de calendario. {#tbl-calendario}
+
+La serie también contiene un cambio de nivel a partir del 21 de marzo de 2020. Esta fecha corresponde al primer día calendario completo de la Cuarentena por la Vida en Medellín y Antioquia. El efecto se representa mediante una intervención LS y se estima junto con la dinámica temporal, siguiendo el enfoque de intervención en series temporales [@BoxTiao1975]. La coincidencia histórica contextualiza la fecha, pero no basta para atribuir causalidad exclusiva al evento.
+
+Los modelos incluyen, por tanto, once regresores de calendario y, cuando la fecha de corte ya comprende el evento, la intervención LS como componente adicional. Esta intervención no es un duodécimo regresor de calendario.
+
+## Identificación y selección de las estructuras SARIMAX
+
+La identificación inicial de modelos sin regresores externos no proporcionó una estructura residual suficientemente consistente. Se incorporó entonces la información del calendario colombiano y se volvió a examinar la dinámica de los residuos. La matriz exógena se sometió a controles de rango y dependencia lineal antes de estimar los modelos.
+
+Se conservaron dos estructuras muy próximas en los criterios de información. Para decidir la diferenciación regular se compararon versiones con \(d=0\) y \(d=1\), manteniendo \(D=0\). Las versiones con una diferencia regular superaron la revisión de Ljung–Box en los rezagos considerados, mientras que las versiones sin esa diferencia no lo hicieron.
+
+```{r}
+knitr::kable(refinamiento_sarimax$resumen, digits = 4,
+             caption = "Comparación de las dos estructuras SARIMAX y sus alternativas de diferenciación.")
+```
+
+Las especificaciones que pasan a la evaluación predictiva son:
+
+| Modelo | Especificación | Regresores de calendario |
+|---|---|---:|
+| SARIMAX-MA estacional | \((1,1,1)(0,0,1)_{[7]}\) | 11 |
+| SARIMAX-AR estacional | \((1,1,1)(1,0,0)_{[7]}\) | 11 |
+: Especificaciones SARIMAX conservadas para la validación predictiva. {#tbl-sarimax-finales}
+
+Ambas estructuras mantienen \(d=1\), \(D=0\), frecuencia semanal y no incorporan deriva. Las diferencias entre los dos candidatos son pequeñas; por eso se conservaron ambos para compararlos mediante pronósticos fuera de muestra en lugar de escoger uno solo por AIC o BIC.
+
+## Tratamiento de observaciones atípicas
+
+La detección Chen–Liu se ejecutó por separado para los dos modelos finalistas, con el orden ARIMA fijo y los regresores de calendario ya definidos. Se consideraron observaciones aditivas (AO), innovativas (IO), cambios de nivel (LS) y cambios temporales (TC). Los efectos retenidos se estimaron conjuntamente con los demás términos del modelo, siguiendo el procedimiento de Chen–Liu [@ChenLiu1993].
+
+```{r}
+tabla_resumen_atipicos <- resumen_atipicos[, c(
+  "modelo", "estado", "n_atipicos", "candidatos_localizados",
+  "candidatos_retenidos_qr", "candidatos_descartados_rango"
+)]
+names(tabla_resumen_atipicos) <- c(
+  "Modelo", "Estado", "Efectos retenidos", "Candidatos localizados",
+  "Candidatos admitidos por QR", "Descartados por rango"
+)
+knitr::kable(tabla_resumen_atipicos, digits = 2,
+             caption = "Resumen de la detección Chen–Liu en los dos modelos finalistas.")
+knitr::kable(preflight_atipicos,
+             digits = 4,
+             caption = "Verificación de rango de los once regresores de calendario.")
+```
+
+El modelo SARIMAX-MA retuvo 23 efectos y el SARIMAX-AR retuvo 20. Diecinueve combinaciones de fecha y tipo aparecen en ambos modelos. Otras detecciones dependen de la estructura elegida; por ejemplo, el 24 de julio de 2020 aparece en ambos, pero con clasificación diferente. Por esa razón los resultados específicos de cada modelo se conservan por separado.
+
+```{r}
+knitr::kable(comparacion_atipicos,
+             caption = "Coincidencia de las detecciones por fecha y tipo entre los dos modelos.")
+```
+
+
+## Pronóstico puntual e intervalos operativos
+
+El repositorio incluye el informe parametrizado `informe/pronostico_parametrizado.qmd` y la función común `pronosticar_operativo()` de `R/09_pronostico_operativo.R`. Con una fecha de corte y un horizonte determinados, ese procedimiento reestima el modelo seleccionado y genera una tabla de pronósticos puntuales con límites predictivos nominales del 80 % y 95 %. La aplicación Shiny utiliza la misma función, por lo que el resultado puede consultarse tanto en un informe como en la interfaz local.
+
+Los intervalos que produce actualmente el procedimiento son intervalos analíticos del modelo. Su lectura depende de los supuestos distributivos usados para aproximar la distribución predictiva. En los diagnósticos de refinamiento, la prueba de Jarque--Bera no respalda normalidad de los residuos para los dos SARIMAX, y la validación de origen móvil muestra subcobertura de los intervalos. Por ello, no se presentan como intervalos gaussianos empíricamente calibrados.
+
+En los archivos del proyecto revisados no se encontró una banda de predicción construida mediante bootstrap de residuos ni una comparación directa entre esa banda y los intervalos analíticos. Este componente de la guía queda pendiente de implementación y de incorporar sus resultados. No se asignan valores ni se afirma que la comparación bootstrap se haya realizado.
+
+# Validación
+
+## Diseño de la comparación
+
+La validación utiliza 75 orígenes distribuidos en tres bloques temporales, con un horizonte máximo de 14 días para cada origen. Cada origen se evalúa con dos esquemas de entrenamiento: una ventana expansiva, que conserva todas las observaciones anteriores, y una ventana deslizante de 730 días. Los cuatro candidatos se comparan sobre las mismas combinaciones de origen, fecha objetivo y horizonte.
+
+Los métodos evaluados son los dos SARIMAX finalistas, ETS automático y el ingenuo estacional semanal. En cada origen y para cada ventana, Box–Cox se estima usando únicamente el entrenamiento disponible. En esta ejecución, el perfil seleccionó $\lambda=0.7$ en los 75 orígenes expansivos y $\lambda=0.5$ en los 75 deslizantes, de acuerdo con la rejilla de búsqueda configurada. Chen–Liu también se aplica dentro del entrenamiento de cada origen para los dos SARIMAX; ETS se ajusta como modelo univariado y el ingenuo estacional utiliza directamente los conteos originales.
+
+Se reportan MAE, RMSE, MASE y sMAPE; cobertura y amplitud de intervalos nominales del 80 % y 95 %; y contrastes Diebold–Mariano con pérdida cuadrática, varianza HAC/Newey–West, corrección HLN y ajuste de Holm [@HyndmanKoehler2006; @DieboldMariano1995; @HarveyLeybourneNewbold1997]. En el planteamiento de H3 se describió la comparación como una prueba sobre MASE; la ejecución final, en cambio, calcula la diferencia de pérdidas cuadráticas de los errores originales. Por eso el MASE se reporta como métrica de precisión por horizonte, mientras que la prueba DM que aquí se presenta contrasta pérdida cuadrática y no debe interpretarse como una prueba sobre MASE. La sensibilidad examina el cambio entre ventanas y la exclusión del bloque de transición de 2020.
+
+La ejecución completa terminó sin fallos: los 75 orígenes se conservaron en las dos ventanas y cada candidato generó 1.050 pronósticos por ventana.
+
+## Error de pronóstico en la muestra completa
+
+La tabla resume el error global de cada candidato. Los dos SARIMAX obtienen los menores MAE y RMSE en ambas ventanas, aunque sus diferencias son muy pequeñas. ETS se mantiene relativamente cerca, mientras que el ingenuo estacional presenta errores mayores.
+
+```{r}
+tabla_metricas <- metricas_completas[, c("ventana", "modelo", "n_pronosticos", "MAE", "RMSE", "MASE", "sMAPE_pct")]
+tabla_metricas$modelo <- traducir_modelo(tabla_metricas$modelo)
+names(tabla_metricas) <- c("Ventana", "Modelo", "Pronósticos", "MAE", "RMSE", "MASE", "sMAPE (%)")
+knitr::kable(tabla_metricas, digits = 3,
+             caption = "Errores globales en las ventanas expansiva y deslizante.")
+```
+
+Con ventana expansiva, SARIMAX-AR obtiene MAE 16,57 y RMSE 22,70; SARIMAX-MA registra 16,60 y 22,75, respectivamente. ETS obtiene MAE 17,37 y RMSE 23,41, mientras que el ingenuo estacional alcanza 19,99 y 26,45. Con ventana deslizante, SARIMAX-AR registra MAE 16,23 y RMSE 22,37; SARIMAX-MA, 16,30 y 22,55; ETS, 17,14 y 23,54; y el ingenuo estacional, 19,99 y 26,45. En las dos ventanas el SARIMAX-AR presenta el menor error descriptivo, pero la diferencia entre los dos SARIMAX es muy pequeña y la comparación estadística posterior no permite declarar una superioridad concluyente.
+
+## Comportamiento del error según el horizonte
+
+El error aumenta en términos generales al ampliar el horizonte, aunque no todos los puntos siguen una trayectoria estrictamente creciente. La comparación por horizonte permite observar cómo se separan los métodos más allá de un único promedio global.
+
+```{r}
+#| label: fig-mase-horizonte
+#| fig-cap: "MASE por horizonte para los cuatro candidatos, con ventana expansiva."
+#| fig-width: 9
+#| fig-height: 4.5
+ggplot2::ggplot(metricas_horizonte,
+  ggplot2::aes(x = horizonte, y = MASE, colour = modelo)) +
+  ggplot2::geom_line(linewidth = 0.8) +
+  ggplot2::geom_point(size = 1.5) +
+  ggplot2::labs(x = "Horizonte (días)", y = "MASE", colour = "Modelo") +
+  ggplot2::theme_minimal()
+```
+
+```{r}
+#| label: fig-rmse-horizonte
+#| fig-cap: "RMSE por horizonte para los cuatro candidatos, con ventana expansiva."
+#| fig-width: 9
+#| fig-height: 4.5
+ggplot2::ggplot(metricas_horizonte,
+  ggplot2::aes(x = horizonte, y = RMSE, colour = modelo)) +
+  ggplot2::geom_line(linewidth = 0.8) +
+  ggplot2::geom_point(size = 1.5) +
+  ggplot2::labs(x = "Horizonte (días)", y = "RMSE", colour = "Modelo") +
+  ggplot2::theme_minimal()
+```
+
+## Cobertura de los intervalos predictivos
+
+La cobertura empírica indica la proporción de valores observados que cae dentro de los intervalos pronosticados. Se compara con los niveles nominales del 80 % y 95 %. De acuerdo con el protocolo definido en el proyecto desde H3, una cobertura se considera compatible con su nivel nominal cuando la diferencia absoluta no supera cinco puntos porcentuales. Por eso, la condición se comprueba por separado para cada horizonte, modelo y ventana; no basta con comparar las coberturas agregadas.
+
+En la evaluación global, los SARIMAX presentan subcobertura importante. En la ventana expansiva alcanzan aproximadamente 59,2–59,5 % para el nominal del 80 % y 75,2–75,4 % para el nominal del 95 %. ETS alcanza 65,7 % y 82,4 %, respectivamente, y el ingenuo estacional 73,6 % y 88,8 %. La ventana deslizante mantiene el patrón general. La tabla siguiente desglosa los niveles de cobertura entre siete y catorce días, con 75 pronósticos por horizonte.
+
+```{r}
+#| label: tbl-cobertura-horizonte
+cobertura_todas <- rbind(cobertura_horizonte, cobertura_horizonte_deslizante)
+cobertura_7_14 <- subset(cobertura_todas, horizonte >= 7 & horizonte <= 14)
+cobertura_7_14$Ventana <- ifelse(cobertura_7_14$ventana == "expansiva", "Expansiva", "Deslizante")
+cobertura_7_14$Modelo <- traducir_modelo(cobertura_7_14$modelo)
+cobertura_7_14$`Cobertura 80 (%)` <- 100 * cobertura_7_14$cobertura80
+cobertura_7_14$`Cobertura 95 (%)` <- 100 * cobertura_7_14$cobertura95
+cobertura_7_14$`Cumple 80 %` <- abs(cobertura_7_14$`Cobertura 80 (%)` - 80) <= 5
+cobertura_7_14$`Cumple 95 %` <- abs(cobertura_7_14$`Cobertura 95 (%)` - 95) <= 5
+cobertura_7_14$`Cumple ambos` <- cobertura_7_14$`Cumple 80 %` & cobertura_7_14$`Cumple 95 %`
+tabla_cobertura_h <- cobertura_7_14[, c("Ventana", "Modelo", "horizonte", "n", "Cobertura 80 (%)", "Cobertura 95 (%)", "Cumple ambos")]
+names(tabla_cobertura_h) <- c("Ventana", "Modelo", "Horizonte (días)", "Pronósticos", "Cobertura 80 (%)", "Cobertura 95 (%)", "Cumple ambas tolerancias")
+tabla_cobertura_h <- tabla_cobertura_h[order(tabla_cobertura_h$Ventana, tabla_cobertura_h$Modelo, tabla_cobertura_h$`Horizonte (días)`), ]
+knitr::kable(tabla_cobertura_h, digits = 1,
+             caption = "Cobertura por horizonte; se marca el cumplimiento simultáneo de ambas tolerancias.")
+```
+
+La @tbl-cobertura-horizonte permite revisar los dos niveles nominales en cada horizonte y para ambas ventanas de entrenamiento. A continuación se resume el mayor horizonte que cumple simultáneamente las dos tolerancias.
+
+```{r}
+#| label: tbl-horizonte-admisible
+resumen_horizonte_admisible <- do.call(rbind, lapply(
+  split(cobertura_7_14, interaction(cobertura_7_14$ventana, cobertura_7_14$modelo, drop = TRUE)),
+  function(datos_modelo) {
+    elegibles <- datos_modelo$horizonte[datos_modelo$`Cumple ambos`]
+    data.frame(
+      Ventana = if (datos_modelo$ventana[1] == "expansiva") "Expansiva" else "Deslizante",
+      Modelo = traducir_modelo(datos_modelo$modelo[1]),
+      `Mayor horizonte admisible (días)` = if (length(elegibles)) max(elegibles) else "Ninguno",
+      check.names = FALSE
+    )
+  }
+))
+knitr::kable(resumen_horizonte_admisible,
+             caption = "Mayor horizonte entre siete y catorce días que satisface simultáneamente las dos tolerancias.")
+```
+
+El resultado por horizonte muestra que los dos SARIMAX y ETS no cumplen simultáneamente las tolerancias del 80 % y 95 % en ninguno de los horizontes entre siete y catorce días. El ingenuo estacional sí las cumple desde el horizonte de ocho días y mantiene el cumplimiento hasta catorce; por tanto, su mayor horizonte admisible dentro del rango evaluado es catorce días. Esto describe calibración de intervalos, no superioridad en precisión puntual: el ingenuo estacional sigue presentando mayores errores globales que los SARIMAX en la muestra completa.
+
+La subcobertura de los SARIMAX es una limitación relevante para la interpretación de la incertidumbre: sus intervalos son más estrechos y contienen menos observaciones que las proporciones nominales esperadas. El sesgo medio también es negativo para los cuatro candidatos, lo que indica que los pronósticos tienden a sobreestimar los conteos observados.
+
+## Comparación estadística de los errores
+
+La prueba Diebold–Mariano compara la pérdida cuadrática media entre pares de modelos. Los contrastes se realizan por bloque temporal y horizonte, y los valores p se ajustan mediante Holm. Ninguna comparación permanece significativa después del ajuste, tanto en la muestra completa como al excluir la transición de 2020.
+
+```{r}
+nombres_ventana <- c("expansiva" = "Expansiva", "deslizante" = "Deslizante")
+resumen_pruebas_dm$Ventana <- unname(nombres_ventana[resumen_pruebas_dm$Ventana])
+knitr::kable(resumen_pruebas_dm,
+             caption = "Resumen de las comparaciones Diebold–Mariano por ventana y submuestra.")
+```
+
+En la muestra completa se registran 11 valores p sin ajustar inferiores a 0,05 en la ventana expansiva y 10 en la deslizante. Al excluir el bloque de transición, se registran cinco y cuatro, respectivamente. Ninguna comparación conserva significancia después del ajuste de Holm. Por tanto, aunque los SARIMAX obtienen menores errores descriptivos en la muestra completa, no hay evidencia suficiente para afirmar que sus diferencias frente a los otros métodos sean distinguibles del ruido muestral. No rechazar la hipótesis nula tampoco demuestra que los métodos sean equivalentes.
+
+## Sensibilidad al periodo de transición
+
+Al excluir los 25 orígenes del bloque de transición de restricciones de 2020, se conservan 50 orígenes y 700 pronósticos por modelo en cada ventana. En ese subconjunto ETS obtiene los menores MAE y RMSE: con ventana expansiva registra MAE 13,21 y RMSE 15,80; con ventana deslizante, MAE 13,18 y RMSE 15,90. Los SARIMAX quedan por encima, con MAE entre 13,67 y 13,76. Esto muestra que la ventaja descriptiva global de los SARIMAX está influida por su desempeño relativo durante el periodo de transición y no se mantiene de la misma forma fuera de ese bloque.
+
+```{r}
+tabla_sensibilidad <- metricas_sin_transicion[, c("ventana", "modelo", "n_pronosticos", "MAE", "RMSE", "MASE")]
+tabla_sensibilidad$modelo <- traducir_modelo(tabla_sensibilidad$modelo)
+names(tabla_sensibilidad) <- c("Ventana", "Modelo", "Pronósticos", "MAE", "RMSE", "MASE")
+knitr::kable(tabla_sensibilidad, digits = 3,
+             caption = "Errores globales al excluir el bloque de transición de 2020.")
+```
+
+La ventana expansiva y la deslizante mantienen un orden muy parecido entre los candidatos cuando se considera la muestra completa: los dos SARIMAX presentan los menores errores. Fuera del bloque de transición, ETS pasa a ocupar el primer lugar por MAE y RMSE. Por tanto, la elección del método debe considerar el periodo de interés y no depender únicamente del ranking agregado.
+
+
+# Implementación y reproducibilidad
+
+## Repositorio de ingeniería
+
+El análisis se organiza en carpetas separadas para datos, funciones, análisis, configuración, salidas, figuras e informe. Las funciones de lectura, transformación, calendario, integración, identificación, diagnóstico y pronóstico se mantienen fuera del documento Quarto. Los scripts de `analisis/` ejecutan las etapas del flujo; los parámetros y decisiones de especificación se encuentran en `config/`; las tablas, diagnósticos y objetos de resultados se guardan en `salidas/`.
+
+El archivo `README.md` contiene la descripción del proyecto, los requisitos principales y los comandos de ejecución. La bibliografía del documento se gestiona con `informe/Referencias.bib`. El QMD principal utiliza las funciones del repositorio y lee las salidas verificables de la estimación y de la validación; no implementa de nuevo dentro del informe los procedimientos extensos de preparación ni los bucles de pronóstico.
+
+La entrega del repositorio también debe conservar el historial Git y permitir verificar al menos veinte confirmaciones informativas, declarar el entorno mediante `renv.lock` o un mecanismo equivalente y fijar semillas donde haya procedimientos aleatorios. Estos aspectos se verifican sobre el repositorio entregado y no quedan demostrados por el documento Quarto por sí solo.
+
+## Informe parametrizado
+
+El repositorio incluye `informe/pronostico_parametrizado.qmd`, que recibe como parámetros la fecha de corte, el horizonte y el modelo. El informe reutiliza la función `R/09_pronostico_operativo.R` para producir un pronóstico operativo con intervalos. La configuración admite ETS automático y los dos SARIMAX finalistas. Para acreditar el funcionamiento parametrizado, deben conservarse dos renders con fechas de corte distintas y el mismo horizonte, además del comando utilizado para generarlos.
+
+Por ejemplo, desde la raíz del repositorio pueden ejecutarse dos renders de prueba:
+
+```bash
+quarto render informe/pronostico_parametrizado.qmd -P fecha_corte:2021-07-31 -P horizonte:14 -P modelo:SARIMAX_MA_estacional
+quarto render informe/pronostico_parametrizado.qmd -P fecha_corte:2021-08-31 -P horizonte:14 -P modelo:SARIMAX_MA_estacional
+```
+
+Estos comandos son ejemplos de verificación; las salidas HTML generadas para ambas fechas deben incluirse o quedar identificadas en el repositorio para mostrar que la parametrización se ejecutó.
+
+## Producto de consulta
+
+La aplicación local de Shiny se encuentra en `app/app.R`. Permite seleccionar la fecha de corte, el horizonte y el modelo operativo, y utiliza la misma función común de pronóstico del informe parametrizado. Se inicia desde la raíz del repositorio con:
+
+```r
+shiny::runApp("app")
+```
+
+La aplicación se entrega para ejecución local con instrucciones reproducibles; no se afirma que esté desplegada públicamente.
+
+## Ejecución del análisis principal
+
+Desde la raíz del repositorio, el flujo de análisis y los diagnósticos se ejecutan con:
+
+```r
+source("analisis/ejecutar_analisis.R")
+source("analisis/revisar_modelos.R")
+source("analisis/ejecutar_sarimax.R")
+source("analisis/revisar_sarimax.R")
+source("analisis/ejecutar_refinamiento_sarimax.R")
+source("analisis/identificar_atipicos_sarimax.R")
+source("analisis/ejecutar_validacion.R")
+```
+
+El informe integrado se renderiza en los dos formatos exigidos desde la raíz del proyecto:
+
+```bash
+quarto render informe/analisis_incidentes_motocicleta_integrado.qmd --to html
+quarto render informe/analisis_incidentes_motocicleta_integrado.qmd --to pdf
+```
+
+La ejecución requiere R, los paquetes declarados por el proyecto y Quarto. Las rutas se construyen de forma relativa a la raíz del repositorio, para evitar depender de rutas absolutas de una máquina particular.
+
+
+# Conclusiones, límites y trabajo futuro
+
+La comparación responde la pregunta de investigación de manera condicionada al periodo y al esquema de evaluación. En la muestra completa, los dos SARIMAX presentan los menores errores globales descriptivos frente a ETS y al ingenuo estacional, con una diferencia pequeña entre las dos estructuras SARIMAX. Sin embargo, las pruebas Diebold–Mariano, ajustadas por Holm, no identifican diferencias estadísticamente significativas. Por ello, no se puede afirmar que los SARIMAX mejoren de forma concluyente a los referentes en todos los horizontes.
+
+La sensibilidad modifica la lectura: al excluir el bloque de transición de 2020, ETS obtiene los menores MAE y RMSE en ambas ventanas de entrenamiento. La ventaja descriptiva de SARIMAX en la muestra completa depende, por tanto, de su comportamiento relativo durante ese periodo. Al aplicar la tolerancia de cinco puntos porcentuales definida en H3, ninguno de los SARIMAX ni ETS cumple simultáneamente los niveles nominales del 80 % y 95 % en los horizontes de siete a catorce días. El ingenuo estacional sí cumple ambas condiciones entre ocho y catorce días, por lo que su mayor horizonte admisible dentro del rango evaluado es catorce días; sin embargo, este referente presenta errores puntuales globales mayores. En consecuencia, no se identifica un horizonte de siete a catorce días en el que los intervalos SARIMAX satisfagan el criterio de cobertura establecido. Los pronósticos puntuales pueden servir como referencia para la distribución diaria, pero los intervalos requieren cautela y no deben interpretarse como bandas bien calibradas.
+
+El análisis también permitió caracterizar un patrón semanal, incorporar once regresores de calendario y representar separadamente el cambio de nivel a partir del 21 de marzo de 2020. Los dos modelos SARIMAX que se conservaron son co-finalistas en términos predictivos: SARIMAX-MA, \((1,1,1)(0,0,1)_{[7]}\), y SARIMAX-AR, \((1,1,1)(1,0,0)_{[7]}\). Ambos utilizan \(d=1\), \(D=0\) y periodo semanal siete. La selección de \(d=1\) se tomó en la etapa de refinamiento porque mejoró el diagnóstico Ljung–Box, aunque los modelos con \(d=0\) mostraran AIC y BIC inferiores.
+
+## Límites de interpretación
+
+La evaluación es condicional a los órdenes SARIMAX y a los regresores seleccionados antes del backtest; no repite la selección completa dentro de cada origen. Los contrastes Diebold–Mariano se calculan por bloque y horizonte con un máximo de 25 orígenes en cada comparación, lo que limita su potencia. Por último, la subcobertura empírica observada impide presentar los intervalos SARIMAX como incertidumbre bien calibrada. La serie utilizada termina el 31 de agosto de 2021; por ello, los resultados describen el periodo observado y no garantizan que el desempeño se mantenga bajo condiciones posteriores.
+
+## Trabajo futuro
+
+Una continuación natural consiste en actualizar la serie con una fuente que permita identificar de manera consistente los incidentes de motocicleta, mantener el protocolo de validación sin información futura y recalibrar los intervalos con métodos que atiendan la subcobertura observada. También sería útil incorporar la incertidumbre del proceso de selección de órdenes y regresores dentro de la validación, para que el desempeño reportado refleje el procedimiento completo y no solo las especificaciones finalistas.
+
+# Declaración de contribuciones {.unnumbered}
+
+**Espacio reservado para que el equipo describa y confirme los aportes de cada integrante.**
+
+| Integrante | Contribución al proyecto |
+|:--|:--|
+| Juan Manuel Diaz Larrea | Por completar por el equipo. |
+| Angie Melissa Montoya Urrego | Por completar por el equipo. |
+| Sofia Valentina López Ramírez | Por completar por el equipo. |
+
+# Declaración de uso de inteligencia artificial {.unnumbered}
+
+**Espacio reservado. Esta declaración debe ser completada y revisada por el equipo antes de la entrega.**
+
+| Herramienta | Tarea | Alcance del uso |
+|:--|:--|:--|
+| Por completar | Por completar | Por completar |
+
